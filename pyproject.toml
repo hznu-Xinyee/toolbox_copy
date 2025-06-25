@@ -1,0 +1,25 @@
+[project]
+name = "toolbox"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "jinbridge", email = "2635480475@qq.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "alibabacloud-oss-v2>=1.1.1",
+    "fastapi>=0.115.13",
+    "mysql-connector-python>=9.3.0",
+    "pydantic>=2.11.7",
+    "pytz>=2025.2",
+    "requests>=2.32.4",
+    "uvicorn[standard]>=0.34.3",
+]
+
+[project.scripts]
+toolbox = "toolbox:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
