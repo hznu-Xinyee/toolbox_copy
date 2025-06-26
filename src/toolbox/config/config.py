@@ -3,6 +3,7 @@
 from pydantic import BaseModel
 
 from toolbox.config.aliyun_oss_config import AliyunOSSConfig
+from toolbox.config.download_config import DownloadConfig
 from toolbox.config.mysql_config import MySQLConfig
 from toolbox.config.tikhub_config import TikHubConfig
 
@@ -19,3 +20,4 @@ class Config(BaseModel):
     aliyun_oss_config: AliyunOSSConfig
     tikhub_config: TikHubConfig
     mysql_config: MySQLConfig
+    download_config: DownloadConfig

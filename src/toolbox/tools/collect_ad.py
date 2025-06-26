@@ -1,11 +1,13 @@
 """爆款广告爬虫"""
 
-from toolbox.tools.common import get_utils, update_task_db
 import json
 import logging
+
+from pydantic import BaseModel
 from requests import Session
 from requests.adapters import HTTPAdapter
-from pydantic import BaseModel
+
+from toolbox.tools.common import get_utils, update_task_db
 
 logger = logging.getLogger(__name__)
 
@@ -109,11 +111,6 @@ def collect_ad(args: CollectAdRequestBody) -> dict:
             each_count=each_count,
         )
 
-        download_adapter = HTTPAdapter(max_retries=3)
-        download_session = Session()
-        download_session.mount("https://", download_adapter)
-        download_session.mount("http://", download_adapter)
-
         for result in results:
             # 上传原始 JSON 到 OSS
             original_json_data_oss_path = (
@@ -135,17 +132,17 @@ def collect_ad(args: CollectAdRequestBody) -> dict:
                 widths = list(result.video_urls.keys())
                 download_width = max([width for width in widths if width <= 1080])
                 video_urls = result.video_urls[download_width]
-                video_oss_path = (
-                    f"toolbox/collect_ad/{task_id}/video/{result.aweme_id}.mp4"
-                )
-                video_local_path = f"{result.aweme_id}.mp4"
                 success = False
                 for video_url in video_urls:
-                    with download_session.get(video_url) as response:
-                        if response.status_code != 200:
-                            continue
-                        with open(video_local_path, "wb") as video_file:
-                            video_file.write(response.content)
+                    video_local_path = utils.download_utils.download(
+                        url=video_url,
+                        file_basename=str(result.aweme_id),
+                    )
+                    if video_local_path is None:
+                        continue
+                    video_oss_path = (
+                        f"toolbox/collect_ad/{task_id}/video/{video_local_path}"
+                    )
                     utils.aliyun_oss_utils.upload(
                         local_path=video_local_path,
                         key=video_oss_path,
@@ -160,17 +157,17 @@ def collect_ad(args: CollectAdRequestBody) -> dict:
             # 上传封面到 OSS
             cover_oss_path = None
             if result.cover_urls:
-                cover_oss_path = (
-                    f"toolbox/collect_ad/{task_id}/cover/{result.aweme_id}.jpg"
-                )
-                cover_local_path = f"{result.aweme_id}.jpg"
                 success = False
                 for cover_url in result.cover_urls:
-                    with download_session.get(cover_url) as response:
-                        if response.status_code != 200:
-                            continue
-                        with open(cover_local_path, "wb") as cover_file:
-                            cover_file.write(response.content)
+                    cover_local_path = utils.download_utils.download(
+                        url=cover_url,
+                        file_basename=str(result.aweme_id),
+                    )
+                    if cover_local_path is None:
+                        continue
+                    cover_oss_path = (
+                        f"toolbox/collect_ad/{task_id}/cover/{cover_local_path}"
+                    )
                     utils.aliyun_oss_utils.upload(
                         local_path=cover_local_path,
                         key=cover_oss_path,
@@ -204,6 +201,8 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             )
             utils.mysql_utils.execute(operation, params)
 
+        logger.info("任务 %s 运行成功", task_id)
         return update_task_db(task_id, 200, "运行成功", utils)
     except Exception as e:
+        logger.error("任务 %s 运行失败: %s", task_id, e)
         return update_task_db(task_id, 500, f"运行失败: {e}", utils)
