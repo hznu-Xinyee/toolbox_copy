@@ -1,0 +1,34 @@
+name: Build & Push Container
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-container:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v2
+    - name: Login to Aliyun Container Registry (ACR)
+      uses: aliyun/acr-login@v1
+      with:
+        login-server: https://registry.cn-shanghai.aliyuncs.com
+        region-id: cn-shanghai
+        username: "${{ secrets.ACR_USERNAME }}"
+        password: "${{ secrets.ACR_PASSWORD }}"
+    - name: Get Container Tag
+      id: tag
+      run: |
+        container_tag=$(git rev-parse --short "$GITHUB_SHA")
+        echo "container_tag=$container_tag" >> $GITHUB_OUTPUT
+    - name: Build Container Image
+      run: |
+        container_tag=${{ steps.tag.outputs.container_tag }}
+        docker build -t toolbox:$container_tag .
+    - name: Push Container Image
+      run: |
+        container_tag=${{ steps.tag.outputs.container_tag }}
+        docker tag toolbox:$container_tag registry.cn-shanghai.aliyuncs.com/montage-ai/toolbox:$container_tag
+        docker push registry.cn-shanghai.aliyuncs.com/montage-ai/toolbox:$container_tag
