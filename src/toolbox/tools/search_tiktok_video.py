@@ -227,7 +227,7 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             utils.mysql_utils.execute(operation, params)
 
         logger.info("任务 %s 运行成功", task_id)
-        return update_task_db(task_id, 200, "运行成功", utils)
+        return update_task_db(task_id, 200, "运行成功", args, utils)
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        return update_task_db(task_id, 500, f"运行失败: {e}", utils)
+        return update_task_db(task_id, 500, f"运行失败: {e}", args, utils)

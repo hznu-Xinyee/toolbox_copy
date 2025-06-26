@@ -5,6 +5,7 @@ import logging
 import os
 
 import requests
+from pydantic import BaseModel
 
 from toolbox.config.config import Config
 from toolbox.utils.utils import Utils
@@ -36,13 +37,16 @@ def get_utils():
     return utils
 
 
-def update_task_db(task_id: str, code: int, message: str, utils: Utils) -> dict:
+def update_task_db(
+    task_id: str, code: int, message: str, request_body: BaseModel, utils: Utils
+) -> dict:
     """更新任务数据库状态
 
     Args:
         task_id (str): 任务 ID
         code (int): 状态码
         message (str): 信息
+        request_body (BaseModel): 请求体
         utils (Utils): 常用操作工具
 
     Returns:
@@ -54,12 +58,20 @@ def update_task_db(task_id: str, code: int, message: str, utils: Utils) -> dict:
     """
     operation = """
 INSERT INTO task
-(task_id, code, message)
-values (%s, %s, %s);
+(task_id, code, message, request_body)
+values (%s, %s, %s, %s);
 """
-    params = (task_id, code, message)
+    params = (
+        task_id,
+        code,
+        message,
+        request_body.model_dump_json(
+            exclude_none=True,
+        ),
+    )
     utils.mysql_utils.execute(operation, params)
     return {
         "code": code,
         "message": message,
+        "request_body": request_body.model_dump(),
     }
