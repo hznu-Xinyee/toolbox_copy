@@ -63,6 +63,9 @@ class TikTokAweme(BaseModel):
         cover_urls (list[str] | None): 封面链接.
         video_urls (dict[int, list[str]] | None): 视频下载链接.
             key 为视频宽度, value 为链接列表.
+        music_title (str | None): 音乐标题.
+        music_author (str | None): 音乐作者.
+        music_urls (list[str] | None): 音乐下载链接.
     """
 
     original_json_data: dict
@@ -82,6 +85,10 @@ class TikTokAweme(BaseModel):
     cover_urls: list[str] | None = None
 
     video_urls: dict[int, list[str]] | None = None
+
+    music_title: str | None = None
+    music_author: str | None = None
+    music_urls: list[str] | None = None
 
 
 class TikHubUtils:
@@ -227,6 +234,14 @@ class TikHubUtils:
         if not video_urls:
             video_urls = None
 
+        music_title = data.get("music", {}).get("title")
+
+        music_author = data.get("music", {}).get("author")
+
+        music_urls = data.get("music", {}).get("play_url", {}).get("url_list")
+        if not music_urls:
+            music_urls = None
+
         return TikTokAweme(
             original_json_data=data,
             aweme_id=aweme_id,
@@ -241,6 +256,9 @@ class TikHubUtils:
             share_url=share_url,
             cover_urls=cover_urls,
             video_urls=video_urls,
+            music_title=music_title,
+            music_author=music_author,
+            music_urls=music_urls,
         )
 
     def tiktok_search_video(

@@ -146,7 +146,9 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                     success = True
                     break
                 if not success:
-                    logger.warning("未能下载视频 %s, 跳过该视频的上传", result.aweme_id)
+                    logger.warning(
+                        "未能下载 %s 的视频, 跳过该视频的上传", result.aweme_id
+                    )
                     video_oss_path = None
                     continue
 
@@ -169,14 +171,40 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                     success = True
                     break
                 if not success:
-                    logger.warning("未能下载封面 %s, 跳过该视频的上传", result.aweme_id)
+                    logger.warning(
+                        "未能下载 %s 的封面, 跳过该封面的上传", result.aweme_id
+                    )
                     cover_oss_path = None
+
+            # 上传音乐到 OSS
+            music_oss_path = None
+            if result.music_urls:
+                success = False
+                for music_url in result.music_urls:
+                    music_local_path = utils.download_utils.download(
+                        url=music_url,
+                        file_basename=str(result.aweme_id),
+                    )
+                    if music_local_path is None:
+                        continue
+                    music_oss_path = f"toolbox/search_tiktok_video/{task_id}/music/{music_local_path}"
+                    utils.aliyun_oss_utils.upload(
+                        local_path=music_local_path,
+                        key=music_oss_path,
+                    )
+                    success = True
+                    break
+                if not success:
+                    logger.warning(
+                        "未能下载 %s 的音乐, 跳过该音乐的上传", result.aweme_id
+                    )
+                    music_oss_path = None
 
             # 插入到数据库
             operation = """
 INSERT INTO montage_marketing.search_tiktok_video
-(task_id, aweme_id, original_json_data_oss_path, description, bookmark_count, like_count, comment_count, play_count, share_count, download_count, share_url, cover_oss_path, video_oss_path)
-VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+(task_id, aweme_id, original_json_data_oss_path, description, bookmark_count, like_count, comment_count, play_count, share_count, download_count, share_url, cover_oss_path, video_oss_path, music_title, music_author, music_oss_path)
+VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
 """
             params = (
                 task_id,
@@ -192,6 +220,9 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
                 result.share_url,
                 cover_oss_path,
                 video_oss_path,
+                result.music_title,
+                result.music_author,
+                music_oss_path,
             )
             utils.mysql_utils.execute(operation, params)
 
