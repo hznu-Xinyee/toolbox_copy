@@ -2,11 +2,14 @@
 
 from fastapi import FastAPI
 
-from toolbox.tools.collect_ad import CollectAdRequestBody, collect_ad
+from toolbox.tools.search_tiktok_video import (
+    SearchTikTokVideoRequestBody,
+    search_tiktok_video,
+)
 
 app = FastAPI()
 
 
-@app.post("/collect_ad/")
-async def collect_ad_api(item: CollectAdRequestBody):
-    return collect_ad(item)
+@app.post("/search_tiktok_video/")
+async def search_tiktok_video_api(item: SearchTikTokVideoRequestBody):
+    return search_tiktok_video(item)

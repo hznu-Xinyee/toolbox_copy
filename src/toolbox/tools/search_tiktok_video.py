@@ -1,19 +1,17 @@
-"""爆款广告爬虫"""
+"""TikTok 视频爬虫"""
 
 import json
 import logging
 
 from pydantic import BaseModel
-from requests import Session
-from requests.adapters import HTTPAdapter
 
 from toolbox.tools.common import get_utils, update_task_db
 
 logger = logging.getLogger(__name__)
 
 
-class CollectAdRequestBody(BaseModel):
-    """爆款广告爬取请求体
+class SearchTikTokVideoRequestBody(BaseModel):
+    """TikTok 视频爬虫请求体
 
     Attributes:
         task_id (str): 任务 ID.
@@ -42,8 +40,8 @@ class CollectAdRequestBody(BaseModel):
     each_count: int = 20
 
 
-def collect_ad(args: CollectAdRequestBody) -> dict:
-    """爆款视频爬取
+def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
+    """TikTok 视频爬虫
 
     Args:
         args (dict): 请求体.
@@ -114,7 +112,7 @@ def collect_ad(args: CollectAdRequestBody) -> dict:
         for result in results:
             # 上传原始 JSON 到 OSS
             original_json_data_oss_path = (
-                f"toolbox/collect_ad/{task_id}/json/{result.aweme_id}.json"
+                f"toolbox/search_tiktok_video/{task_id}/json/{result.aweme_id}.json"
             )
             original_json_data_local_path = f"{result.aweme_id}.json"
             with open(original_json_data_local_path, "w", encoding="utf-8") as f:
@@ -140,9 +138,7 @@ def collect_ad(args: CollectAdRequestBody) -> dict:
                     )
                     if video_local_path is None:
                         continue
-                    video_oss_path = (
-                        f"toolbox/collect_ad/{task_id}/video/{video_local_path}"
-                    )
+                    video_oss_path = f"toolbox/search_tiktok_video/{task_id}/video/{video_local_path}"
                     utils.aliyun_oss_utils.upload(
                         local_path=video_local_path,
                         key=video_oss_path,
@@ -165,9 +161,7 @@ def collect_ad(args: CollectAdRequestBody) -> dict:
                     )
                     if cover_local_path is None:
                         continue
-                    cover_oss_path = (
-                        f"toolbox/collect_ad/{task_id}/cover/{cover_local_path}"
-                    )
+                    cover_oss_path = f"toolbox/search_tiktok_video/{task_id}/cover/{cover_local_path}"
                     utils.aliyun_oss_utils.upload(
                         local_path=cover_local_path,
                         key=cover_oss_path,
@@ -180,7 +174,7 @@ def collect_ad(args: CollectAdRequestBody) -> dict:
 
             # 插入到数据库
             operation = """
-INSERT INTO montage_marketing.collected_ads
+INSERT INTO montage_marketing.search_tiktok_video
 (task_id, aweme_id, original_json_data_oss_path, description, bookmark_count, like_count, comment_count, play_count, share_count, download_count, share_url, cover_oss_path, video_oss_path)
 VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
 """
