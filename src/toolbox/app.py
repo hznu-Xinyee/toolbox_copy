@@ -1,7 +1,8 @@
 """app"""
 
 from fastapi import FastAPI
-from toolbox.tools.collect_ad import collect_ad, CollectAdRequestBody
+
+from toolbox.tools.collect_ad import CollectAdRequestBody, collect_ad
 
 app = FastAPI()
 

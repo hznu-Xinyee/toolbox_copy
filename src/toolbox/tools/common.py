@@ -25,6 +25,7 @@ def get_utils():
         with open("config.json", "r", encoding="utf-8") as f:
             config_dict = json.load(f)
     else:
+        logger.info("从环境变量 CONFIG_URL 与 TOKEN 中加载配置")
         headers = {
             "Authorization": f"Bearer {token}",
         }

@@ -2,6 +2,7 @@
 
 import logging
 import os
+import time
 
 import alibabacloud_oss_v2 as oss
 
@@ -41,7 +42,8 @@ class AliyunOSSUtils:
             key (str): OSS 文件路径
             local_path (str): 本地路径
         """
-        logger.info(f"正在下载 {key} 到 {local_path}")
+        logger.info("开始下载 %s 到 %s", key, local_path)
+        start_time = time.time()
         self.client.get_object_to_file(
             request=oss.GetObjectRequest(
                 bucket=self.bucket,
@@ -49,7 +51,17 @@ class AliyunOSSUtils:
             ),
             filepath=local_path,
         )
-        logger.info(f"已下载 {key} 到 {local_path}")
+        elapsed_time = time.time() - start_time
+        file_size = os.path.getsize(local_path) / (1024 * 1024)
+        mbps = file_size / elapsed_time if elapsed_time > 0 else 0
+        logger.info(
+            "已下载 %s 到 %s, 文件大小 %.3f MB, 用时: %.2f s, 下载速度: %.2f MB/s",
+            key,
+            local_path,
+            file_size,
+            elapsed_time,
+            mbps,
+        )
 
     def upload(self, local_path: str, key: str) -> None:
         """上传到 OSS
@@ -58,7 +70,8 @@ class AliyunOSSUtils:
             local_path (str): 本地路径
             key (str): OSS 文件路径
         """
-        logger.info(f"正在上传 {local_path} 到 {key}")
+        logger.info("开始上传 %s 到 %s", local_path, key)
+        start_time = time.time()
         self.client.put_object_from_file(
             request=oss.PutObjectRequest(
                 bucket=self.bucket,
@@ -66,4 +79,14 @@ class AliyunOSSUtils:
             ),
             filepath=local_path,
         )
-        logger.info(f"已上传 {local_path} 到 {key}")
+        elapsed_time = time.time() - start_time
+        file_size = os.path.getsize(local_path) / (1024 * 1024)
+        mbps = file_size / elapsed_time if elapsed_time > 0 else 0
+        logger.info(
+            "已上传 %s 到 %s, 文件大小 %.3f MB, 用时: %.2f s, 上传速度: %.2f MB/s",
+            local_path,
+            key,
+            file_size,
+            elapsed_time,
+            mbps,
+        )

@@ -1,9 +1,9 @@
 """TikHub 常用操作"""
 
+import json
 import logging
 import re
 
-import json
 from pydantic import BaseModel
 from requests import Session
 from requests.adapters import HTTPAdapter

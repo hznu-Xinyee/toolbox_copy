@@ -1,8 +1,8 @@
 """log config"""
 
-import os
 import datetime
 import logging.config
+import os
 
 import pytz
 
@@ -34,3 +34,6 @@ LOGGING_CONFIG = {
     "root": {"level": "INFO", "handlers": ["console", "file"]},
 }
 logging.config.dictConfig(LOGGING_CONFIG)
+
+logger = logging.getLogger(__name__)
+logger.info("容器已启动, 日志配置已加载")
