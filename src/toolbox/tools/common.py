@@ -38,12 +38,18 @@ def get_utils():
 
 
 def update_task_db(
-    task_id: str, code: int, message: str, request_body: BaseModel, utils: Utils
+    task_id: str,
+    tool: str,
+    code: int,
+    message: str,
+    request_body: BaseModel,
+    utils: Utils,
 ) -> dict:
     """更新任务数据库状态
 
     Args:
         task_id (str): 任务 ID
+        tool (str): 任务所调用的工具
         code (int): 状态码
         message (str): 信息
         request_body (BaseModel): 请求体
@@ -58,11 +64,12 @@ def update_task_db(
     """
     operation = """
 INSERT INTO task
-(task_id, code, message, request_body)
-values (%s, %s, %s, %s);
+(task_id, tool, code, message, request_body)
+values (%s, %s, %s, %s, %s);
 """
     params = (
         task_id,
+        tool,
         code,
         message,
         request_body.model_dump_json(

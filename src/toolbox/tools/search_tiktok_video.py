@@ -202,7 +202,7 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
 
             # 插入到数据库
             operation = """
-INSERT INTO montage_marketing.search_tiktok_video
+INSERT INTO search_tiktok_video
 (task_id, aweme_id, original_json_data_oss_path, description, bookmark_count, like_count, comment_count, play_count, share_count, download_count, share_url, cover_oss_path, video_oss_path, music_title, music_author, music_oss_path)
 VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
 """
@@ -227,7 +227,11 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             utils.mysql_utils.execute(operation, params)
 
         logger.info("任务 %s 运行成功", task_id)
-        return update_task_db(task_id, 200, "运行成功", args, utils)
+        return update_task_db(
+            task_id, "search_tiktok_video", 200, "运行成功", args, utils
+        )
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        return update_task_db(task_id, 500, f"运行失败: {e}", args, utils)
+        return update_task_db(
+            task_id, "search_tiktok_video", 500, f"运行失败: {e}", args, utils
+        )
