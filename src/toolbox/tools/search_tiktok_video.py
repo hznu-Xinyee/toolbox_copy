@@ -5,7 +5,7 @@ import logging
 
 from pydantic import BaseModel
 
-from toolbox.tools.common import get_utils, update_task_db
+from toolbox.tools.common import create_task_status, get_utils, update_task_status
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +91,12 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
         }
 
     task_id = args.task_id
+    create_task_status(
+        task_id=task_id,
+        tool="search_tiktok_video",
+        request_body=args,
+        utils=utils,
+    )
 
     try:
         keyword = args.keyword
@@ -227,11 +233,11 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             utils.mysql_utils.execute(operation, params)
 
         logger.info("任务 %s 运行成功", task_id)
-        return update_task_db(
+        return update_task_status(
             task_id, "search_tiktok_video", 200, "运行成功", args, utils
         )
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        return update_task_db(
+        return update_task_status(
             task_id, "search_tiktok_video", 500, f"运行失败: {e}", args, utils
         )

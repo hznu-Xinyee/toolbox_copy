@@ -37,7 +37,41 @@ def get_utils():
     return utils
 
 
-def update_task_db(
+def create_task_status(
+    task_id: str,
+    tool: str,
+    request_body: BaseModel,
+    utils: Utils,
+) -> None:
+    """创建任务状态
+
+    Args:
+        task_id (str): 任务 ID
+        tool (str): 任务所调用的工具
+        request_body (BaseModel): 请求体
+        utils (Utils): 常用操作工具
+
+    Returns:
+        None
+    """
+    operation = """
+INSERT INTO task
+(task_id, tool, code, message, request_body)
+values (%s, %s, %s, %s, %s);
+"""
+    params = (
+        task_id,
+        tool,
+        202,
+        "任务正在处理",
+        request_body.model_dump_json(
+            exclude_none=True,
+        ),
+    )
+    utils.mysql_utils.execute(operation, params)
+
+
+def update_task_status(
     task_id: str,
     tool: str,
     code: int,
@@ -45,7 +79,7 @@ def update_task_db(
     request_body: BaseModel,
     utils: Utils,
 ) -> dict:
-    """更新任务数据库状态
+    """更新任务状态
 
     Args:
         task_id (str): 任务 ID
@@ -63,18 +97,18 @@ def update_task_db(
             - message (str): 信息
     """
     operation = """
-INSERT INTO task
-(task_id, tool, code, message, request_body)
-values (%s, %s, %s, %s, %s);
+UPDATE task
+SET code = %s, message = %s, request_body = %s
+WHERE task_id = %s AND tool = %s;
 """
     params = (
-        task_id,
-        tool,
         code,
         message,
         request_body.model_dump_json(
             exclude_none=True,
         ),
+        task_id,
+        tool,
     )
     utils.mysql_utils.execute(operation, params)
     return {
