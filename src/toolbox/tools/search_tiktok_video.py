@@ -129,6 +129,10 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                 local_path=original_json_data_local_path,
                 key=original_json_data_oss_path,
             )
+            utils.aliyun_oss_utils.set_acl(
+                key=original_json_data_oss_path,
+                acl="public-read",
+            )
 
             # 上传视频到 OSS
             video_oss_path = None
@@ -148,6 +152,10 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                     utils.aliyun_oss_utils.upload(
                         local_path=video_local_path,
                         key=video_oss_path,
+                    )
+                    utils.aliyun_oss_utils.set_acl(
+                        key=video_oss_path,
+                        acl="public-read",
                     )
                     success = True
                     break
@@ -174,6 +182,10 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                         local_path=cover_local_path,
                         key=cover_oss_path,
                     )
+                    utils.aliyun_oss_utils.set_acl(
+                        key=cover_oss_path,
+                        acl="public-read",
+                    )
                     success = True
                     break
                 if not success:
@@ -197,6 +209,10 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                     utils.aliyun_oss_utils.upload(
                         local_path=music_local_path,
                         key=music_oss_path,
+                    )
+                    utils.aliyun_oss_utils.set_acl(
+                        key=music_oss_path,
+                        acl="public-read",
                     )
                     success = True
                     break
