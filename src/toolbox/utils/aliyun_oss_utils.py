@@ -90,3 +90,34 @@ class AliyunOSSUtils:
             elapsed_time,
             mbps,
         )
+
+    def set_acl(self, key: str, acl: str) -> None:
+        """设置文件访问权限
+
+        Args:
+            key (str): OSS 文件路径
+            acl (str): 访问权限, 可选值如下:
+                - default: 继承存储空间访问权限
+                - private: 私有
+                - public-read: 公共读
+                - public-read-write: 公共读写
+
+        Raises:
+            RuntimeError: 设置访问权限失败
+        """
+        logger.info("开始设置 %s 的访问权限为 %s", key, acl)
+        try:
+            result = self.client.put_object_acl(
+                request=oss.PutObjectAclRequest(
+                    bucket=self.bucket,
+                    key=key,
+                    acl=acl,
+                )
+            )
+            if result.status_code == 200:
+                logger.info("已设置 %s 的访问权限为 %s", key, acl)
+            else:
+                raise RuntimeError(f"状态码不是 200: {result}")
+        except Exception as e:
+            logger.error(f"设置 {key} 为 {acl} 的访问权限失败: {e}")
+            raise RuntimeError(f"设置 {key} 为 {acl} 的访问权限失败: {e}") from e
