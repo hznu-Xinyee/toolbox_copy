@@ -5,7 +5,7 @@ import logging.config
 import os
 
 import pytz
-
+import requests
 
 os.makedirs("log", exist_ok=True)
 
@@ -56,3 +56,22 @@ try:
         logger.warning("未找到 .env 文件")
 except ImportError:
     logger.warning("python-dotenv 未安装，跳过 .env 文件加载")
+
+
+if os.path.exists("config.json"):
+    logger.info("本地已存在 config.json 配置文件, 跳过下载")
+else:
+    logger.info("本地不存在 config.json 配置文件, 尝试在线下载")
+    try:
+        config_url = os.environ.get("CONFIG_URL", None)
+        token = os.environ.get("TOKEN", None)
+        if not config_url or not token:
+            raise ValueError("CONFIG_URL 或 TOKEN 环境变量未设置")
+        headers = {
+            "Authorization": f"Bearer {token}",
+        }
+        with open("config.json", "w") as f:
+            f.write(requests.get(config_url, headers=headers).text)
+        logger.info("成功在线下载 config.json")
+    except Exception as e:
+        logger.error(f"在线下载 config.json 失败: {e}")

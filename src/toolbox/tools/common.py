@@ -2,10 +2,8 @@
 
 import json
 import logging
-import os
 import uuid
 
-import requests
 from pydantic import BaseModel, Field
 
 from toolbox.config.config import Config
@@ -38,31 +36,6 @@ class ToolboxResponseBody(BaseModel):
     request_body: dict
 
 
-def _toolbox_get_utils() -> Utils:
-    """获取常用操作工具
-
-    Returns:
-        Utils: 常用操作工具
-    """
-
-    try:
-        logger.info("尝试在线获取配置")
-        config_url = os.environ.get("CONFIG_URL", None)
-        token = os.environ.get("TOKEN", None)
-        if not config_url or not token:
-            raise ValueError("CONFIG_URL 或 TOKEN 环境变量未设置")
-        headers = {
-            "Authorization": f"Bearer {token}",
-        }
-        config_dict = requests.get(config_url, headers=headers).json()
-        return Utils(Config.model_validate(config_dict))
-    except Exception as e:
-        logger.warning(f"在线获取配置失败, 将从 config.json 中加载配置: {e}")
-        with open("config.json", "r", encoding="utf-8") as f:
-            config_dict = json.load(f)
-        return Utils(Config.model_validate(config_dict))
-
-
 def toolbox_init(args: ToolboxRequestBody) -> tuple[str, Utils] | ToolboxResponseBody:
     """初始化, 获取常用操作工具与 task_id
 
@@ -80,11 +53,14 @@ def toolbox_init(args: ToolboxRequestBody) -> tuple[str, Utils] | ToolboxRespons
             raise RuntimeError("非法的任务 ID")
         logger.info(f"已获取任务 ID: {task_id}")
 
-        utils = _toolbox_get_utils()
+        with open("config.json", "r", encoding="utf-8") as f:
+            config_dict = json.load(f)
+        utils = Utils(Config.model_validate(config_dict))
         logger.info("已获取常用操作工具")
 
         return (task_id, utils)
     except Exception as e:
+        logger.error(f"初始化失败: {e}")
         return ToolboxResponseBody(
             code=500,
             message=str(e),
