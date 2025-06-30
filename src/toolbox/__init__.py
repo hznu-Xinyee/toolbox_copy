@@ -15,7 +15,7 @@ LOGGING_CONFIG = {
     "version": 1,
     "formatters": {
         "default": {
-            "format": "%(asctime)s, %(filename)s:%(lineno)s [ %(levelname)s ] %(message)s"
+            "format": "%(asctime)s, [ %(levelname)s ] ( %(filename)s:%(lineno)s ) %(message)s"
         }
     },
     "handlers": {

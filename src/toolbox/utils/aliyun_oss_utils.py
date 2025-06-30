@@ -63,12 +63,23 @@ class AliyunOSSUtils:
             mbps,
         )
 
-    def upload(self, local_path: str, key: str) -> None:
+    def upload(
+        self,
+        local_path: str,
+        key: str,
+        acl: str | None = None,
+    ) -> None:
         """上传到 OSS
 
         Args:
             local_path (str): 本地路径
             key (str): OSS 文件路径
+            acl (str | None, optional): 访问权限, 可选值如下:
+                - default: 继承存储空间访问权限
+                - private: 私有
+                - public-read: 公共读
+                - public-read-write: 公共读写
+                默认为 None, 不设置访问权限.
         """
         logger.info("开始上传 %s 到 %s", local_path, key)
         start_time = time.time()
@@ -76,6 +87,7 @@ class AliyunOSSUtils:
             request=oss.PutObjectRequest(
                 bucket=self.bucket,
                 key=key,
+                acl=acl,
             ),
             filepath=local_path,
         )
@@ -83,9 +95,10 @@ class AliyunOSSUtils:
         file_size = os.path.getsize(local_path) / (1024 * 1024)
         mbps = file_size / elapsed_time if elapsed_time > 0 else 0
         logger.info(
-            "已上传 %s 到 %s, 文件大小 %.3f MB, 用时: %.2f s, 上传速度: %.2f MB/s",
+            "已上传 %s 到 %s, 访问权限: %s, 文件大小 %.3f MB, 用时: %.2f s, 上传速度: %.2f MB/s",
             local_path,
             key,
+            acl if acl else "default",
             file_size,
             elapsed_time,
             mbps,

@@ -3,18 +3,20 @@
 import json
 import logging
 
-from pydantic import BaseModel
-
-from toolbox.tools.common import create_task_status, get_utils, update_task_status
+from toolbox.tools.common import (
+    ToolboxRequestBody,
+    ToolboxResponseBody,
+    toolbox_init,
+    toolbox_update,
+)
 
 logger = logging.getLogger(__name__)
 
 
-class SearchTikTokVideoRequestBody(BaseModel):
+class SearchTikTokVideoRequestBody(ToolboxRequestBody):
     """TikTok 视频爬虫请求体
 
     Attributes:
-        task_id (str): 任务 ID.
         keyword (str): 关键词.
         count (int): 数量.
         sort_type (int, optional): 排序. Defaults to 1.
@@ -31,7 +33,6 @@ class SearchTikTokVideoRequestBody(BaseModel):
         each_count (int, optional): 每次请求搜索次数. Defaults to 20.
     """
 
-    task_id: str
     keyword: str
     count: int
     sort_type: int = 1
@@ -40,60 +41,25 @@ class SearchTikTokVideoRequestBody(BaseModel):
     each_count: int = 20
 
 
-def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
+def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> ToolboxResponseBody:
     """TikTok 视频爬虫
 
     Args:
-        args (dict): 请求体.
-            包括以下字段:
-            - task_id (str): 任务 ID.
-            - keyword (str): 关键词.
-            - count (int): 数量.
-            - sort_type (int, optional): 排序. Defaults to 1.
-                - 0: 相关度
-                - 1: 最多点赞
-            - publish_time (int, optional): 发布时间. Defaults to 0.
-                - 0: 不限制
-                - 1: 最近一天
-                - 7: 最近一周
-                - 30: 最近一个月
-                - 90: 最近三个月
-                - 180: 最近半年
-            - search_limit (int, optional): 最多请求次数, 防止死循环. Defaults to 20.
-            - each_count (int, optional): 每次请求搜索次数. Defaults to 20.
-            示例:
-            {
-                "task_id": "fba33efc-3632-4237-b90a-1659e0d9af1c",
-                "keyword": "dr.bio",
-                "count": 10,
-                "sort_type": 1,
-                "publish_time": 0,
-            }
-        utils (Utils): 常用操作工具.
+        args (SearchTikTokVideoRequestBody): 请求体.
 
     Returns:
-        dict: 返回结果字典
-            包含以下字段:
-            - code (int): 状态码.
-            - message (str): 信息.
-            示例:
-            {
-                "code": 200,
-                "message": "运行成功"
-            }
+        ToolboxResponse: 工具箱响应体
     """
-    try:
-        utils = get_utils()
-    except Exception as e:
-        return {
-            "code": 500,
-            "message": f"获取常用操作工具失败: {e}",
-        }
+    init_result = toolbox_init(args)
+    if isinstance(init_result, ToolboxResponseBody):
+        return init_result
+    task_id, utils = init_result
 
-    task_id = args.task_id
-    create_task_status(
+    toolbox_update(
         task_id=task_id,
         tool="search_tiktok_video",
+        code=202,
+        message="任务正在处理",
         request_body=args,
         utils=utils,
     )
@@ -128,9 +94,6 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
             utils.aliyun_oss_utils.upload(
                 local_path=original_json_data_local_path,
                 key=original_json_data_oss_path,
-            )
-            utils.aliyun_oss_utils.set_acl(
-                key=original_json_data_oss_path,
                 acl="public-read",
             )
 
@@ -151,9 +114,6 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                     video_oss_path = f"toolbox/search_tiktok_video/{task_id}/video/{video_local_path}"
                     utils.aliyun_oss_utils.upload(
                         local_path=video_local_path,
-                        key=video_oss_path,
-                    )
-                    utils.aliyun_oss_utils.set_acl(
                         key=video_oss_path,
                         acl="public-read",
                     )
@@ -181,9 +141,6 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                     utils.aliyun_oss_utils.upload(
                         local_path=cover_local_path,
                         key=cover_oss_path,
-                    )
-                    utils.aliyun_oss_utils.set_acl(
-                        key=cover_oss_path,
                         acl="public-read",
                     )
                     success = True
@@ -208,9 +165,6 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> dict:
                     music_oss_path = f"toolbox/search_tiktok_video/{task_id}/music/{music_local_path}"
                     utils.aliyun_oss_utils.upload(
                         local_path=music_local_path,
-                        key=music_oss_path,
-                    )
-                    utils.aliyun_oss_utils.set_acl(
                         key=music_oss_path,
                         acl="public-read",
                     )
@@ -249,11 +203,11 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             utils.mysql_utils.execute(operation, params)
 
         logger.info("任务 %s 运行成功", task_id)
-        return update_task_status(
+        return toolbox_update(
             task_id, "search_tiktok_video", 200, "运行成功", args, utils
         )
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        return update_task_status(
+        return toolbox_update(
             task_id, "search_tiktok_video", 500, f"运行失败: {e}", args, utils
         )
