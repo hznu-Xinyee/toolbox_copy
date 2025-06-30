@@ -6,6 +6,7 @@ import os
 
 import pytz
 
+
 os.makedirs("log", exist_ok=True)
 
 LOG_TIMESTAMP = datetime.datetime.now(pytz.timezone("Asia/Shanghai")).strftime(
@@ -37,3 +38,21 @@ logging.config.dictConfig(LOGGING_CONFIG)
 
 logger = logging.getLogger(__name__)
 logger.info("容器已启动, 日志配置已加载")
+
+try:
+    from dotenv import load_dotenv
+
+    if load_dotenv():
+        logger.info("已从 .env 文件加载环境变量")
+
+        config_url = os.getenv("CONFIG_URL")
+        if config_url is not None:
+            logger.info(f"已加载环境变量 CONFIG_URL: {config_url}")
+
+        token = os.getenv("TOKEN")
+        if token is not None:
+            logger.info(f"已加载环境变量 TOKEN: {token[:10]}...")
+    else:
+        logger.warning("未找到 .env 文件")
+except ImportError:
+    logger.warning("python-dotenv 未安装，跳过 .env 文件加载")
