@@ -11,10 +11,12 @@ dependencies = [
     "alibabacloud-oss-v2>=1.1.1",
     "fastapi[standard]>=0.115.13",
     "mysql-connector-python>=9.3.0",
+    "opencv-python-headless>=4.11.0.86",
     "pydantic>=2.11.7",
     "python-dotenv>=1.1.1",
     "pytz>=2025.2",
     "requests>=2.32.4",
+    "scenedetect>=0.6.6",
     "uvicorn[standard]>=0.34.3",
 ]
 
