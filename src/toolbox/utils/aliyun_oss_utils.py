@@ -134,3 +134,27 @@ class AliyunOSSUtils:
         except Exception as e:
             logger.error(f"设置 {key} 为 {acl} 的访问权限失败: {e}")
             raise RuntimeError(f"设置 {key} 为 {acl} 的访问权限失败: {e}") from e
+
+    def expand_keys(self, key: str) -> list[str]:
+        """将 OSS 文件夹路径转换为完整的文件路径列表
+
+        Args:
+            key (str): OSS 文件夹路径
+
+        Returns:
+            list[str]: 文件列表
+        """
+        logger.info(f"开始扩展 OSS 文件夹路径: {key}")
+        if not key.endswith("/"):
+            logger.info(f"提供的路径 {key} 不是文件夹路径, 无需扩展")
+            return [key]
+        expanded_keys = []
+        logger.debug(f"检测到 {key} 是文件夹路径, 开始列出文件")
+        paginator = self.client.list_objects_v2_paginator()
+        for page in paginator.iter_page(
+            oss.ListObjectsV2Request(bucket=self.bucket, prefix=key)
+        ):
+            for obj in page.contents:
+                expanded_keys.append(obj.key)
+        logger.info(f"已扩展 OSS 文件夹路径, 共 {len(expanded_keys)} 个文件")
+        return expanded_keys
