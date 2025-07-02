@@ -1,5 +1,6 @@
 """Aliyun OSS 常用操作"""
 
+import datetime
 import logging
 import os
 import time
@@ -103,6 +104,32 @@ class AliyunOSSUtils:
             elapsed_time,
             mbps,
         )
+
+    def get_url(self, key: str, expires: int = 3600) -> str:
+        """获取 OSS 文件的临时下载链接
+
+        Args:
+            key (str): OSS 文件路径
+            expires (int, optional): 链接有效期, 单位为秒, 默认为 3600 秒
+
+        Returns:
+            str: 临时下载链接
+        """
+        logger.info(f"开始获取 {key} 的临时下载链接, 有效期 {expires} 秒")
+        try:
+            pre_result = self.client.presign(
+                request=oss.GetObjectRequest(
+                    bucket=self.bucket,
+                    key=key,
+                ),
+                expires=datetime.timedelta(seconds=expires),
+            )
+            logger.info(
+                f"已获取 {key} 的临时下载链接: {pre_result.url}, 有效期至 {pre_result.expiration.strftime('%Y-%m-%dT%H:%M:%S.000Z')}",
+            )
+            return pre_result.url
+        except Exception as e:
+            raise RuntimeError(f"获取 {key} 的临时下载链接失败: {e}") from e
 
     def set_acl(self, key: str, acl: str) -> None:
         """设置文件访问权限
