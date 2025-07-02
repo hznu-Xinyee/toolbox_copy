@@ -162,16 +162,23 @@ class AliyunOSSUtils:
             logger.error(f"设置 {key} 为 {acl} 的访问权限失败: {e}")
             raise RuntimeError(f"设置 {key} 为 {acl} 的访问权限失败: {e}") from e
 
-    def expand_keys(self, key: str) -> list[str]:
+    def expand_keys(
+        self,
+        key: str,
+        recursive: bool = False,
+        except_words: list[str] = ["ice-generated"],
+    ) -> list[str]:
         """将 OSS 文件夹路径转换为完整的文件路径列表
 
         Args:
             key (str): OSS 文件夹路径
+            recursive (bool): 是否递归展开, 默认为 False
+            except_words (list[str]): 排除的文件路径关键词列表, 默认为 ["ice-generated"]
 
         Returns:
             list[str]: 文件列表
         """
-        logger.info(f"开始扩展 OSS 文件夹路径: {key}")
+        logger.info(f"开始扩展 OSS 文件夹路径: {key}, 是否递归展开: {recursive}")
         if not key.endswith("/"):
             logger.info(f"提供的路径 {key} 不是文件夹路径, 无需扩展")
             return [key]
@@ -182,6 +189,14 @@ class AliyunOSSUtils:
             oss.ListObjectsV2Request(bucket=self.bucket, prefix=key)
         ):
             for obj in page.contents:
-                expanded_keys.append(obj.key)
+                if any(except_word in obj.key for except_word in except_words):
+                    logger.debug(f"跳过包含关键词的文件: {obj.key}")
+                    continue
+
+                if recursive:
+                    expanded_keys.append(obj.key)
+                else:
+                    if obj.key.startswith(key) and obj.key.count("/") == key.count("/"):
+                        expanded_keys.append(obj.key)
         logger.info(f"已扩展 OSS 文件夹路径, 共 {len(expanded_keys)} 个文件")
         return expanded_keys
