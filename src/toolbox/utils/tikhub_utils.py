@@ -303,6 +303,7 @@ class TikHubUtils:
 
         offset = 0
         video_search_result = []
+        video_search_result_aweme_ids = []
         search_count = 0
 
         url = "https://api.tikhub.io/api/v1/tiktok/app/v3/fetch_video_search_result"
@@ -329,13 +330,24 @@ class TikHubUtils:
                 break
             response = response.json()
             offset = response["data"]["cursor"]
+            repeat = True
             for data in response["data"]["data"]:
                 try:
-                    video_search_result.append(
-                        self._tiktok_parse_aweme(data["aweme_info"])
-                    )
+                    aweme = self._tiktok_parse_aweme(data["aweme_info"])
+                    if aweme.aweme_id in video_search_result_aweme_ids:
+                        logger.info(
+                            "已存在的作品 ID: %s, 跳过",
+                            aweme.aweme_id,
+                        )
+                        continue
+                    video_search_result_aweme_ids.append(aweme.aweme_id)
+                    video_search_result.append(aweme)
+                    repeat = False
                 except Exception as e:
                     logger.error("解析 TikTok 作品数据失败: %s", e)
+            if repeat:
+                logger.info("返回的数据全部重复, 可能已搜索完所有可用视频, 退出")
+                break
 
         logger.info("搜索完成, 共找到 %d 个视频", len(video_search_result))
         return video_search_result[:count]
