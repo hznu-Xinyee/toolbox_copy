@@ -1,7 +1,8 @@
 name: Ruff Style Check
 
 on:
-  push
+  push:
+  pull_request:
 
 jobs:
   build:
