@@ -8,6 +8,10 @@ from toolbox.tools.search_tiktok_video import (
 )
 from toolbox.tools.split_scene import SplitSceneRequestBody, split_scene
 from toolbox.tools.core_wrapper import CoreWrapperRequestBody, core_wrapper
+from toolbox.tools.get_video_link import (
+    GetVideoLinkRequestBody,
+    get_video_link,
+)
 
 app = FastAPI()
 
@@ -25,3 +29,8 @@ async def split_scene_api(item: SplitSceneRequestBody):
 @app.post("/core_wrapper/")
 async def core_wrapper_api(item: CoreWrapperRequestBody):
     return core_wrapper(item)
+
+
+@app.post("/get_video_link/")
+async def get_video_link_api(item: GetVideoLinkRequestBody):
+    return get_video_link(item)
