@@ -1,0 +1,28 @@
+{
+    "aliyun_oss_config": {
+        "access_key_id": "",
+        "access_key_secret": "",
+        "bucket": "",
+        "region": ""
+    },
+    "tikhub_config": {
+        "api_key": "",
+        "max_retries": 3
+    },
+    "mysql_config": {
+        "hostname": "",
+        "port": 3306,
+        "username": "",
+        "password": "",
+        "database": ""
+    },
+    "gcp_config": {
+        "project_id": "",
+        "api_key": ""
+    },
+    "download_config": {
+        "http_proxy": "",
+        "https_proxy": "",
+        "max_retries": 5
+    }
+}
