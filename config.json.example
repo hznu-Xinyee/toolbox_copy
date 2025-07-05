@@ -19,10 +19,5 @@
     "gcp_config": {
         "project_id": "",
         "api_key": ""
-    },
-    "download_config": {
-        "http_proxy": "",
-        "https_proxy": "",
-        "max_retries": 5
     }
 }

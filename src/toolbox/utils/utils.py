@@ -20,5 +20,5 @@ class Utils:
         self.aliyun_oss_utils = AliyunOSSUtils(config.aliyun_oss_config)
         self.tikhub_utils = TikHubUtils(config.tikhub_config)
         self.mysql_utils = MySQLUtils(config.mysql_config)
-        self.download_utils = DownloadUtils(config.download_config)
+        self.download_utils = DownloadUtils()
         self.mllm_utils = MLLMUtils(gcp_config=config.gcp_config)
