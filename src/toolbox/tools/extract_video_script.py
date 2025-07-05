@@ -67,6 +67,20 @@ class MLLMExtractedSceneResult(BaseModel):
     )
 
 
+class MLLMExtractedHookResult(BaseModel):
+    """MLLM 分镜钩子提取结果"""
+
+    content: str = Field(
+        description="此视频的钩子内容, 视频中吸引观众注意的关键内容内容, 直接摘录自视频中最具钩子作用的一句话或片段 (台词). 例如: '你知道吗？每天只需10分钟，你就能拥有完美身材！'",
+    )
+    principle: str = Field(
+        description="此视频的钩子的原理, 分析这个视频的钩子是怎么留住目标人群的, 例如: '通过展示快速见效的健身方法吸引观众关注'",
+    )
+    advantage: str = Field(
+        description="此视频的钩子的优点, 分析这个视频的钩子的表述有什么优点, 例如: '短时间内传达了健身的高效性和可行性'",
+    )
+
+
 class MLLMExtractedVideoResult(BaseModel):
     """MLLM 提取视频结果"""
 
@@ -79,11 +93,14 @@ class MLLMExtractedVideoResult(BaseModel):
     copywriting: str = Field(
         description="视频文案, 也就是视频旁白的叙述内容",
     )
-    hook: str = Field(
-        description="视频钩子，视频中吸引观众注意的关键内容内容, 直接摘录自视频中最具钩子作用的一句话或片段 (如台词、字幕、画面提示等). 例如: '你知道吗？每天只需10分钟，你就能拥有完美身材！'",
+    hook: MLLMExtractedHookResult = Field(
+        description="视频钩子，视频中吸引观众注意的关键内容内容",
     )
     scenes: list[MLLMExtractedSceneResult] = Field(
         description="分镜列表, 每个分镜包含场景、画面内容、旁白内容和镜头拍摄方法",
+    )
+    materials: list[str] = Field(
+        description="视频画面素材, 如果我们仿拍这种视频需要什么样的画面素材, 例如: ['健身房中运动', '各类运动器材的使用', '健身教练指导学员训练']",
     )
 
 
