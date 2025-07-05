@@ -1,6 +1,7 @@
 """MySQL 常用操作"""
 
 import mysql.connector
+import json
 
 from toolbox.config.mysql_config import MySQLConfig
 
@@ -36,3 +37,20 @@ class MySQLUtils:
                 result = cursor.fetchall()
                 connection.commit()
                 return result
+
+    def save_video_script_task_json(self, task_id: str, data: dict):
+        """保存所有数据为 JSON 到 video_script_task_json 表"""
+        sql = """
+        INSERT INTO video_script_task_json (task_id, data, created_at, updated_at)
+        VALUES (%s, %s, NOW(), NOW())
+        ON DUPLICATE KEY UPDATE
+            data=VALUES(data),
+            updated_at=NOW()
+        """
+        self.execute(
+            sql,
+            (
+                task_id,
+                json.dumps(data, ensure_ascii=False),
+            ),
+        )

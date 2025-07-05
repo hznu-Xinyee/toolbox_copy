@@ -2,16 +2,20 @@
 
 from fastapi import FastAPI
 
+from toolbox.tools.core_wrapper import CoreWrapperRequestBody, core_wrapper
+from toolbox.tools.extract_video_script import (
+    ExtractVideoScriptRequestBody,
+    extract_video_script,
+)
+from toolbox.tools.get_video_link import (
+    GetVideoLinkRequestBody,
+    get_video_link,
+)
 from toolbox.tools.search_tiktok_video import (
     SearchTikTokVideoRequestBody,
     search_tiktok_video,
 )
 from toolbox.tools.split_scene import SplitSceneRequestBody, split_scene
-from toolbox.tools.core_wrapper import CoreWrapperRequestBody, core_wrapper
-from toolbox.tools.get_video_link import (
-    GetVideoLinkRequestBody,
-    get_video_link,
-)
 
 app = FastAPI()
 
@@ -34,3 +38,8 @@ async def core_wrapper_api(item: CoreWrapperRequestBody):
 @app.post("/get_video_link/")
 async def get_video_link_api(item: GetVideoLinkRequestBody):
     return get_video_link(item)
+
+
+@app.post("/extract_video_script/")
+async def extract_video_script_api(request: ExtractVideoScriptRequestBody):
+    return extract_video_script(request)

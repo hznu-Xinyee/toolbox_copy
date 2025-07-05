@@ -4,6 +4,7 @@ import datetime
 import logging
 import os
 import time
+import tempfile
 
 import alibabacloud_oss_v2 as oss
 
@@ -101,6 +102,49 @@ class AliyunOSSUtils:
             key,
             acl if acl else "default",
             file_size,
+            elapsed_time,
+            mbps,
+        )
+
+    def upload_string(
+        self,
+        content: str,
+        key: str,
+        content_type: str = "text/plain",
+        acl: str | None = None,
+    ) -> None:
+        """上传字符串内容到 OSS（通过本地临时文件）
+
+        Args:
+            content (str): 要上传的字符串内容
+            key (str): OSS 文件路径
+            content_type (str, optional): 内容类型, 默认为 "text/plain"
+            acl (str | None, optional): 访问权限, 可选值如下:
+                - default: 继承存储空间访问权限
+                - private: 私有
+                - public-read: 公共读
+                - public-read-write: 公共读写
+                默认为 None, 不设置访问权限.
+        """
+        logger.info("开始上传字符串内容到 %s（通过本地临时文件）", key)
+        start_time = time.time()
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=".json", mode="w", encoding="utf-8"
+        ) as tmp_file:
+            tmp_file.write(content)
+            tmp_file_path = tmp_file.name
+        try:
+            self.upload(tmp_file_path, key, acl=acl)
+        finally:
+            os.remove(tmp_file_path)
+        elapsed_time = time.time() - start_time
+        content_size = len(content.encode("utf-8")) / (1024 * 1024)
+        mbps = content_size / elapsed_time if elapsed_time > 0 else 0
+        logger.info(
+            "已上传字符串内容到 %s, 访问权限: %s, 内容大小 %.3f MB, 用时: %.2f s, 上传速度: %.2f MB/s",
+            key,
+            acl if acl else "default",
+            content_size,
             elapsed_time,
             mbps,
         )
