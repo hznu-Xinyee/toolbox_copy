@@ -11,6 +11,10 @@ from toolbox.tools.get_video_link import (
     GetVideoLinkRequestBody,
     get_video_link,
 )
+from toolbox.tools.search_rednote_note import (
+    SearchRednoteNoteRequestBody,
+    search_rednote_note,
+)
 from toolbox.tools.search_tiktok_video import (
     SearchTikTokVideoRequestBody,
     search_tiktok_video,
@@ -43,3 +47,8 @@ async def get_video_link_api(item: GetVideoLinkRequestBody):
 @app.post("/extract_video_script/")
 async def extract_video_script_api(request: ExtractVideoScriptRequestBody):
     return extract_video_script(request)
+
+
+@app.post("/search_rednote_note/")
+async def search_rednote_note_api(request: SearchRednoteNoteRequestBody):
+    return search_rednote_note(request)
