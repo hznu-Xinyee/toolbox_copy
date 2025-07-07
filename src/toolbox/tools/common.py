@@ -17,11 +17,11 @@ class ToolboxRequestBody(BaseModel):
 
     Attributes:
         task_id (str): 任务 ID, 若未提供则自动生成一个 UUID
-        user_id (str): 用户 ID，任务执行者
+        user_id (str | None): 用户 ID, 默认为 None
     """
 
     task_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    user_id: str
+    user_id: str | None = None
 
 
 class ToolboxResponseBody(BaseModel):
