@@ -23,6 +23,9 @@ from toolbox.utils.mllm_impl.common import Content, Message
 logger = logging.getLogger(__name__)
 
 
+MLLM_MODEL = "gemini-2.5-flash"
+
+
 class ExtractVideoScriptRequestBody(ToolboxRequestBody):
     """
     视频脚本提取请求体
@@ -41,7 +44,6 @@ class ExtractVideoScriptRequestBody(ToolboxRequestBody):
     language: str = "chinese"
     extra_info: str | None = None
     min_scene_duration: float = 3
-    model: str = "gemini-2.5-flash"
 
 
 class MLLMExtractedSceneResult(BaseModel):
@@ -100,7 +102,7 @@ class MLLMExtractedVideoResult(BaseModel):
         description="分镜列表, 每个分镜包含场景、画面内容、旁白内容和镜头拍摄方法",
     )
     materials: list[str] = Field(
-        description="视频画面素材, 如果我们仿拍这种视频需要什么样的画面素材, 例如: ['健身房中运动', '各类运动器材的使用', '健身教练指导学员训练']",
+        description="视频画面素材, 如果我们拍这种视频需要去视频平台搜什么关键词, 例如: ['健身房 运动', '运动器材 使用']",
     )
 
 
@@ -195,12 +197,19 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
             )
         )
         response = utils.mllm_utils.get_response(
-            model=args.model,
+            model=MLLM_MODEL,
             messages=messages,
             response_format=MLLMExtractedVideoResult,
         )
         if not response:
             raise RuntimeError("MLLM 分析结果为空")
+
+        with open("result.json", "w", encoding="utf-8") as f:
+            f.write(response)
+        utils.aliyun_oss_utils.upload(
+            local_path="result.json",
+            key=f"toolbox/extract_video_script/{task_id}/result.json",
+        )
 
         operation = """
 INSERT INTO extract_video_script
