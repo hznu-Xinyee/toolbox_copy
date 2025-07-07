@@ -19,6 +19,7 @@ class CoreWrapperRequestBody(ToolboxRequestBody):
     """Core Wrapper 请求体
 
     Attributes:
+        user_id (str): 用户 ID, 任务执行者
         core_fc_url (str): Core FC URL
         args (dict): 请求参数, 透传给 core.
     """
@@ -39,13 +40,12 @@ def core_wrapper(args: CoreWrapperRequestBody) -> ToolboxResponseBody:
     init_result = toolbox_init(args)
     if isinstance(init_result, ToolboxResponseBody):
         return init_result
-    task_id, utils = init_result
+    _, utils = init_result
 
     api_removed_args = args.copy()
     api_removed_args.args = api_removed_args.args.get("task_config", {})
 
     toolbox_update(
-        task_id=task_id,
         tool="core_wrapper",
         code=202,
         message="任务正在处理",
@@ -64,7 +64,6 @@ def core_wrapper(args: CoreWrapperRequestBody) -> ToolboxResponseBody:
                 f"状态码: {response.status_code}, 响应内容: {response.text}"
             )
         return toolbox_update(
-            task_id=task_id,
             tool="core_wrapper",
             code=200,
             message="Core FC 请求成功",
@@ -74,7 +73,6 @@ def core_wrapper(args: CoreWrapperRequestBody) -> ToolboxResponseBody:
     except Exception as e:
         logger.error(f"Core FC 请求失败: {e}")
         return toolbox_update(
-            task_id=task_id,
             tool="core_wrapper",
             code=500,
             message=f"Core FC 请求失败: {e}",

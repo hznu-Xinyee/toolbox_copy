@@ -144,7 +144,6 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
     task_id, utils = init_result
 
     toolbox_update(
-        task_id=task_id,
         tool="extract_video_script",
         code=202,
         message="任务正在处理",
@@ -224,7 +223,6 @@ VALUES (%s, %s)
         logger.info(f"任务 {task_id} 运行成功, 结果: {response}")
 
         return toolbox_update(
-            task_id=task_id,
             tool="extract_video_script",
             code=200,
             message="视频脚本提取成功",
@@ -234,7 +232,6 @@ VALUES (%s, %s)
     except Exception as e:
         logger.exception(f"任务 {task_id} 运行失败: {e}")
         return toolbox_update(
-            task_id=task_id,
             tool="extract_video_script",
             code=500,
             message=f"运行失败: {e}",

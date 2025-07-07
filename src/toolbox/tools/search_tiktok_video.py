@@ -19,6 +19,7 @@ class SearchTikTokVideoRequestBody(ToolboxRequestBody):
     """TikTok 视频爬虫请求体
 
     Attributes:
+        user_id (str): 用户ID，任务执行者
         keyword (str): 关键词.
         count (int): 数量.
         sort_type (int, optional): 排序. Defaults to 1.
@@ -179,7 +180,6 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> ToolboxResponseBo
     task_id, utils = init_result
 
     toolbox_update(
-        task_id=task_id,
         tool="search_tiktok_video",
         code=202,
         message="任务正在处理",
@@ -377,11 +377,7 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             utils.mysql_utils.execute(operation, params)
 
         logger.info("任务 %s 运行成功", task_id)
-        return toolbox_update(
-            task_id, "search_tiktok_video", 200, "运行成功", args, utils
-        )
+        return toolbox_update("search_tiktok_video", 200, "运行成功", args, utils)
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        return toolbox_update(
-            task_id, "search_tiktok_video", 500, f"运行失败: {e}", args, utils
-        )
+        return toolbox_update("search_tiktok_video", 500, f"运行失败: {e}", args, utils)

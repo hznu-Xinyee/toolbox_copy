@@ -17,9 +17,11 @@ class ToolboxRequestBody(BaseModel):
 
     Attributes:
         task_id (str): 任务 ID, 若未提供则自动生成一个 UUID
+        user_id (str): 用户 ID，任务执行者
     """
 
     task_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
 
 
 class ToolboxResponseBody(BaseModel):
@@ -69,7 +71,6 @@ def toolbox_init(args: ToolboxRequestBody) -> tuple[str, Utils] | ToolboxRespons
 
 
 def toolbox_update(
-    task_id: str,
     tool: str,
     code: int,
     message: str,
@@ -79,7 +80,6 @@ def toolbox_update(
     """更新任务状态
 
     Args:
-        task_id (str): 任务 ID
         tool (str): 任务所调用的工具
         code (int): 状态码
         message (str): 信息
@@ -89,6 +89,8 @@ def toolbox_update(
     Returns:
         ToolboxResponse: 工具箱响应体
     """
+    task_id = getattr(request_body, "task_id", "")
+    user_id = getattr(request_body, "user_id", "")
     select_operation = """
 SELECT * FROM task
 WHERE task_id = %s;
@@ -100,7 +102,7 @@ WHERE task_id = %s;
         update_operation = """
 UPDATE task
 SET code = %s, message = %s, request_body = %s
-WHERE task_id = %s AND tool = %s;
+WHERE task_id = %s AND tool = %s AND user_id = %s;
         """
         update_params = (
             code,
@@ -110,17 +112,19 @@ WHERE task_id = %s AND tool = %s;
             ),
             task_id,
             tool,
+            user_id,
         )
         utils.mysql_utils.execute(update_operation, update_params)
     else:
         logger.info(f"任务 {task_id} 不存在, 创建新任务")
         insert_operation = """
 INSERT INTO task
-(task_id, tool, code, message, request_body)
-values (%s, %s, %s, %s, %s);
+(task_id, user_id, tool, code, message, request_body)
+values (%s, %s, %s, %s, %s, %s);
 """
         insert_params = (
             task_id,
+            user_id,
             tool,
             202,
             "任务正在处理",

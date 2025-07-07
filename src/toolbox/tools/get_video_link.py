@@ -45,7 +45,6 @@ def get_video_link(args: GetVideoLinkRequestBody) -> ToolboxResponseBody:
     task_id, utils = init_result
 
     toolbox_update(
-        task_id=task_id,
         tool="get_video_link",
         code=202,
         message="任务正在处理",
@@ -130,7 +129,6 @@ VALUES (%s, %s, %s, %s)
 
         logger.info(f"任务 {task_id} 运行成功")
         return toolbox_update(
-            task_id=task_id,
             tool="get_video_link",
             code=200,
             message="运行成功",
@@ -141,7 +139,6 @@ VALUES (%s, %s, %s, %s)
     except Exception as e:
         logger.exception("获取视频下载链接失败")
         return toolbox_update(
-            task_id=task_id,
             tool="get_video_link",
             code=500,
             message=f"获取视频下载链接失败: {e}",

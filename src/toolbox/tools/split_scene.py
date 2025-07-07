@@ -50,7 +50,6 @@ def split_scene(args: SplitSceneRequestBody) -> ToolboxResponseBody:
     task_id, utils = init_result
 
     toolbox_update(
-        task_id=task_id,
         tool="split_scene",
         code=202,
         message="任务正在处理",
@@ -80,7 +79,6 @@ def split_scene(args: SplitSceneRequestBody) -> ToolboxResponseBody:
         if not video_oss_paths:
             logger.error(f"未发现视频文件: {args.oss_input_path}")
             return toolbox_update(
-                task_id=task_id,
                 tool="split_scene",
                 code=404,
                 message=f"未发现视频文件: {args.oss_input_path}",
@@ -110,7 +108,6 @@ def split_scene(args: SplitSceneRequestBody) -> ToolboxResponseBody:
                 if split_video_ffmpeg(video_basename, scene_list, output_dir) != 0:
                     logger.error(f"分割视频失败: {video_basename}")
                     return toolbox_update(
-                        task_id=task_id,
                         tool="split_scene",
                         code=500,
                         message=f"分割视频失败: {video_basename}",
@@ -140,7 +137,6 @@ def split_scene(args: SplitSceneRequestBody) -> ToolboxResponseBody:
 
         if all_success:
             return toolbox_update(
-                task_id=task_id,
                 tool="split_scene",
                 code=200,
                 message="分割视频场景成功",
@@ -149,7 +145,6 @@ def split_scene(args: SplitSceneRequestBody) -> ToolboxResponseBody:
             )
         else:
             return toolbox_update(
-                task_id=task_id,
                 tool="split_scene",
                 code=206,
                 message="部分视频分割失败, 请查看日志获取详情",
@@ -159,7 +154,6 @@ def split_scene(args: SplitSceneRequestBody) -> ToolboxResponseBody:
     except Exception as e:
         logger.error(f"分割视频场景失败: {e}")
         return toolbox_update(
-            task_id=task_id,
             tool="split_scene",
             code=500,
             message=f"分割视频场景失败: {e}",

@@ -166,7 +166,6 @@ def search_rednote_note(args: SearchRednoteNoteRequestBody) -> ToolboxResponseBo
     task_id, utils = init_result
 
     toolbox_update(
-        task_id=task_id,
         tool="search_rednote_note",
         code=202,
         message="任务正在处理",
@@ -346,10 +345,18 @@ VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
 
         logger.info("任务 %s 运行成功", task_id)
         return toolbox_update(
-            task_id, "search_rednote_note", 200, "运行成功", args, utils
+            tool="search_rednote_note",
+            code=200,
+            message="运行成功",
+            request_body=args,
+            utils=utils,
         )
     except Exception as e:
-        logger.error("任务 %s 运行失败: %s", task_id, e)
+        logger.exception(f"任务 {task_id} 运行失败: {e}")
         return toolbox_update(
-            task_id, "search_rednote_note", 500, f"运行失败: {e}", args, utils
+            tool="search_rednote_note",
+            code=500,
+            message=f"运行失败: {e}",
+            request_body=args,
+            utils=utils,
         )
