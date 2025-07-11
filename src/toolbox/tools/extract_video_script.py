@@ -1,16 +1,9 @@
 """视频脚本提取"""
 
-import json
 import logging
 import os
 
-from jinja2 import Template
 from pydantic import BaseModel, Field
-from scenedetect import (
-    AdaptiveDetector,
-    detect,
-    open_video,
-)
 
 from toolbox.tools.common import (
     ToolboxRequestBody,
@@ -32,101 +25,124 @@ class ExtractVideoScriptRequestBody(ToolboxRequestBody):
 
     Attributes:
         video_url (str): 视频链接
-        language (str): 语言, 默认 chinese, 可选值:
-            - chinese
-            - english
         extra_info (str): 用户补充信息, 供AI参考
-        min_duration (float): 最小场景持续时间（秒）, 默认 3 秒
         model (str): 使用的模型, 默认 gemini-2.5-flash
     """
 
     video_url: str
-    language: str = "chinese"
     extra_info: str | None = None
-    min_scene_duration: float = 3
 
 
-class MLLMExtractedSceneResult(BaseModel):
-    """MLLM 分镜提取结果"""
-
-    start_time: float = Field(
-        description="分镜开始时间（秒）",
+class CoreLayer(BaseModel):
+    summary: str = Field(..., description="视频总结")
+    hook: str | None = Field(
+        default=None, description="视频的原始钩子，视频最开头提供，可能没有"
     )
-    end_time: float = Field(
-        description="分镜结束时间（秒）",
+    hot_topic: str = Field(..., description="视频涉及的热点话题")
+    audience: list[str] = Field(..., description="目标受众列表")
+    video_audience: str | None = Field(
+        default=None,
+        description="视频受众综合分析，包含年龄层次、消费能力、兴趣爱好、观看习惯、地域分布等维度",
     )
-    summary: str = Field(
-        description="分镜大致内容, 例如: '产品展示'、'用户使用场景'、'产品功能介绍'",
-    )
-    visual_content: str = Field(
-        description="画面内容, 只描述画面性的内容, 不需要描述字幕. 例如: '展示了一个人做深蹲的动作'",
-    )
-    audio_content: str = Field(
-        description="旁白内容, 这个分镜内旁白的内容. 保持完整输出, 不要省略内容.",
-    )
-    shot_method: str = Field(
-        description="镜头拍摄方法, 例如: '特写镜头'、'全景镜头'、'慢动作镜头'",
-    )
+    brand: str = Field(..., description="品牌信息")
+    copywriting: str = Field(..., description="文案要点")
 
 
-class MLLMExtractedHookResult(BaseModel):
-    """MLLM 分镜钩子提取结果"""
-
-    content: str = Field(
-        description="此视频的钩子内容, 视频中吸引观众注意的关键内容内容, 直接摘录自视频中最具钩子作用的一句话或片段 (台词). 例如: '你知道吗？每天只需10分钟，你就能拥有完美身材！'",
-    )
-    principle: str = Field(
-        description="此视频的钩子的原理, 分析这个视频的钩子是怎么留住目标人群的, 例如: '通过展示快速见效的健身方法吸引观众关注'",
-    )
-    advantage: str = Field(
-        description="此视频的钩子的优点, 分析这个视频的钩子的表述有什么优点, 例如: '短时间内传达了健身的高效性和可行性'",
-    )
+class ShotInfo(BaseModel):
+    id: str = Field(..., description="镜头编号")
+    frame: str | None = Field(default=None, description="时间帧")
+    visual: str | None = Field(default=None, description="视觉内容")
+    sound: str | None = Field(default=None, description="声音内容")
+    watermark_text: str | None = Field(default=None, description="水印文字")
+    subtitle_text: str | None = Field(default=None, description="旁白字幕")
+    other_text: str | None = Field(default=None, description="其他文字信息")
 
 
-class MLLMExtractedVideoResult(BaseModel):
-    """MLLM 提取视频结果"""
-
-    summary: str = Field(
-        description="视频内容总结, 例如: '这是一个关于健身的短视频，展示了如何进行高效的全身锻炼。'",
-    )
-    audience: list[str] = Field(
-        description="目标受众标签列表, 例如: ['年轻人', '科技爱好者', '健身爱好者']",
-    )
-    copywriting: str = Field(
-        description="视频文案, 也就是视频旁白的叙述内容",
-    )
-    hook: MLLMExtractedHookResult = Field(
-        description="视频钩子，视频中吸引观众注意的关键内容内容",
-    )
-    scenes: list[MLLMExtractedSceneResult] = Field(
-        description="分镜列表, 每个分镜包含场景、画面内容、旁白内容和镜头拍摄方法",
-    )
-    materials: list[str] = Field(
-        description="视频画面素材, 如果我们拍这种视频需要去视频平台搜什么关键词, 例如: ['健身房 运动', '运动器材 使用']",
-    )
+class ShotGroup(BaseModel):
+    id: str = Field(..., description="分镜编号")
+    scene_script: str | None = Field(default=None, description="分镜脚本")
+    visual_content: str | None = Field(default=None, description="画面内容")
+    audio_content: str | None = Field(default=None, description="音频内容")
+    shot_method: str | None = Field(default=None, description="拍摄方法")
+    operation_scheme: str | None = Field(default=None, description="运镜方案")
+    shooting_angle: str | None = Field(default=None, description="拍摄角度")
+    sound_effects: str | None = Field(default=None, description="音效")
+    shot_info: list[ShotInfo] = Field(..., description="镜头信息列表")
+    watermark_text: str | None = Field(default=None, description="分镜水印文字")
+    subtitle_text: str | None = Field(default=None, description="分镜旁白字幕")
+    other_text: str | None = Field(default=None, description="分镜其他文字信息")
 
 
-ENGLISH_PROMPT = """This is a marketing video. I have already completed the video scene detection in advance, as shown below:
-```json
-{{ scene_list }}
-```
-{% if extra_info %}
-In addition, I also gave you some additional information for reference:
-{{ extra_info }}
-{% endif %}
-You need to analyze this advertising video and output the corresponding JSON structure according to the structured requirements I gave you.
-Remember, OUTPUT IN ENGLISH."""
+class NarrativeNode(BaseModel):
+    id: str = Field(..., description="叙事节点编号")
+    desc: str | None = Field(default=None, description="节点描述")
+    core_attraction: str | None = Field(default=None, description="核心吸引点")
+    hook_design: str | None = Field(default=None, description="钩子设计")
+    pain_point: str | None = Field(default=None, description="痛点")
+    value_preview: str | None = Field(default=None, description="价值预告")
+    shot_group: list[ShotGroup] = Field(..., description="分镜组列表")
 
-CHINESE_PROMPT = """这是一段营销广告视频, 我已经提前将视频分镜检测完成, 如下给出:
-```json
-{{ scene_list }}
-```
-{% if extra_info %}
-除此以外, 我还给了你一些额外信息供参考:
-{{ extra_info }}
-{% endif %}
-你需要对这个广告视频进行分析, 并依据我给你的结构化要求输出对应的 JSON 结构.
-请注意, 用中文输出."""
+
+class FourPartOpening(BaseModel):
+    content_desc: str | None = Field(default=None, description="开头内容描述")
+    core_attraction: str | None = Field(default=None, description="核心吸引点")
+    hook_design: str | None = Field(default=None, description="钩子设计")
+    attraction_score: float | None = Field(default=None, description="吸引力评分")
+
+
+class FourPartContinue(BaseModel):
+    content_desc: str | None = Field(default=None, description="承接内容描述")
+    pain_point: str | None = Field(default=None, description="痛点")
+    value_preview: str | None = Field(default=None, description="价值预告")
+    continue_score: float | None = Field(default=None, description="承接评分")
+
+
+class FourPartCore(BaseModel):
+    content_desc: str | None = Field(default=None, description="核心内容描述")
+    value_delivery: str | None = Field(default=None, description="价值传递")
+    brand_placement: str | None = Field(default=None, description="品牌植入")
+    value_score: float | None = Field(default=None, description="价值评分")
+
+
+class FourPartSummary(BaseModel):
+    content_desc: str | None = Field(default=None, description="结尾内容描述")
+    key_points: str | None = Field(default=None, description="关键点")
+    cta_design: str | None = Field(default=None, description="CTA设计")
+    marketing_loop: str | None = Field(default=None, description="营销闭环")
+
+
+class FourPartContentAnalysis(BaseModel):
+    opening: FourPartOpening | None = Field(default=None, description="开头分析")
+    continue_watch: FourPartContinue | None = Field(
+        default=None, description="承接分析"
+    )
+    core: FourPartCore | None = Field(default=None, description="核心分析")
+    summary: FourPartSummary | None = Field(default=None, description="结尾分析")
+
+
+class VideoStructure(BaseModel):
+    core_layer: CoreLayer = Field(..., description="核心层信息")
+    narrative_layer: list[NarrativeNode] = Field(
+        ..., description="叙事层信息，分层编号结构"
+    )
+    four_part_content: FourPartContentAnalysis | None = Field(
+        default=None, description="四段式内容分析"
+    )
+
+
+CHINESE_PROMPT = """
+请根据下方视频内容，输出结构化 JSON，严格遵循以下要求：
+
+1. 只输出标准 JSON，不要输出任何注释、解释、markdown 标记或多余内容。
+2. JSON 须包含 core_layer、narrative_layer（分层编号结构）、four_part_content（四段式结构）三个顶层字段。
+3. narrative_layer 为数组格式，每个元素包含 id 字段表示分层编号（如 "1"、"2"...，每层下有 "11"、"12"...，每组下有 "111"、"112"...），编号和层级结构必须与示例完全一致。
+4. shot_group 为数组格式，每个元素包含 id 字段表示分镜编号。
+5. shot_info 为数组格式，每个元素包含 id 字段表示镜头编号。
+6. 所有字段名、层级、编号、结构必须与下方示例完全一致，不得增删字段，不得自创结构。
+7. 如遇无内容字段请填空字符串 ""，不得省略字段。
+8. 字段含义见接口注释。
+9. 输出内容必须为标准 JSON 格式。
+"""
 
 
 def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponseBody:
@@ -155,38 +171,14 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
         video_path = utils.download_utils.download(
             url=args.video_url, file_basename=task_id
         )
-        video_ext = os.path.splitext(video_path)[-1].lower()
         if not video_path or not os.path.exists(video_path):
             raise RuntimeError(f"视频下载失败: {args.video_url}")
+        video_ext = os.path.splitext(video_path)[-1].lower()
         oss_key = f"toolbox/extract_video_script/{task_id}/input{video_ext}"
         utils.aliyun_oss_utils.upload(video_path, key=oss_key)
 
-        video_frame_rate = open_video(video_path).frame_rate
-        min_scene_len = video_frame_rate * args.min_scene_duration
-        detected_scene_list = detect(
-            video_path,
-            AdaptiveDetector(min_scene_len=min_scene_len),
-            start_in_scene=True,
-        )
-        scene_list = []
-        for index, scene_item in enumerate(detected_scene_list):
-            start_time = scene_item[0].get_seconds()
-            end_time = scene_item[1].get_seconds()
-            logger.info(f"检测到分镜: {start_time:.2f}s - {end_time:.2f}s")
-            scene_list.append(
-                {"index": index, "start_time": start_time, "end_time": end_time}
-            )
-
-        text_prompt = Template(
-            ENGLISH_PROMPT if args.language == "english" else CHINESE_PROMPT
-        ).render(
-            {
-                "scene_list": json.dumps(scene_list, ensure_ascii=False, indent=4),
-                "extra_info": args.extra_info,
-            }
-        )
-        messages = []
-        messages.append(
+        text_prompt = CHINESE_PROMPT
+        messages = [
             Message(
                 role="user",
                 contents=[
@@ -194,11 +186,11 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
                     Content(type="text", content=text_prompt),
                 ],
             )
-        )
+        ]
         response = utils.mllm_utils.get_response(
             model=MLLM_MODEL,
             messages=messages,
-            response_format=MLLMExtractedVideoResult,
+            response_format=VideoStructure,
         )
         if not response:
             raise RuntimeError("MLLM 分析结果为空")

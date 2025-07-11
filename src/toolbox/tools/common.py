@@ -90,7 +90,7 @@ def toolbox_update(
         ToolboxResponse: 工具箱响应体
     """
     task_id = getattr(request_body, "task_id", "")
-    user_id = getattr(request_body, "user_id", "")
+    user_id = getattr(request_body, "user_id", None)  # 使用 None 而不是空字符串
     select_operation = """
 SELECT * FROM task
 WHERE task_id = %s;
@@ -102,7 +102,7 @@ WHERE task_id = %s;
         update_operation = """
 UPDATE task
 SET code = %s, message = %s, request_body = %s
-WHERE task_id = %s AND tool = %s AND user_id = %s;
+WHERE task_id = %s AND tool = %s AND (user_id = %s OR (user_id IS NULL AND %s IS NULL));
         """
         update_params = (
             code,
@@ -112,6 +112,7 @@ WHERE task_id = %s AND tool = %s AND user_id = %s;
             ),
             task_id,
             tool,
+            user_id,
             user_id,
         )
         utils.mysql_utils.execute(update_operation, update_params)
