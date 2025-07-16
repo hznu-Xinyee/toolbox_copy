@@ -1,5 +1,6 @@
 """视频脚本提取"""
 
+import json
 import logging
 import os
 
@@ -142,6 +143,7 @@ CHINESE_PROMPT = """
 7. 如遇无内容字段请填空字符串 ""，不得省略字段。
 8. 字段含义见接口注释。
 9. 输出内容必须为标准 JSON 格式。
+10. 每个 shot_info（镜头）对应的 frame 区间时长必须不小于2秒，如不足2秒请合并到前后镜头或调整分割，确保所有镜头时长≥2秒。
 """
 
 
@@ -167,15 +169,17 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
         utils=utils,
     )
 
+    local_files = []  # 记录所有本地生成的文件
     try:
         video_path = utils.download_utils.download(
             url=args.video_url, file_basename=task_id
         )
         if not video_path or not os.path.exists(video_path):
             raise RuntimeError(f"视频下载失败: {args.video_url}")
+        local_files.append(video_path)
         video_ext = os.path.splitext(video_path)[-1].lower()
         oss_key = f"toolbox/extract_video_script/{task_id}/input{video_ext}"
-        utils.aliyun_oss_utils.upload(video_path, key=oss_key)
+        utils.aliyun_oss_utils.upload(video_path, key=oss_key, acl="public-read")
 
         text_prompt = CHINESE_PROMPT
         messages = [
@@ -195,11 +199,49 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
         if not response:
             raise RuntimeError("MLLM 分析结果为空")
 
+        # 7.1 提取所有ShotInfo的frame首帧时间点，抽帧图片并上传OSS
+        # 先将response转为dict
+        if isinstance(response, str):
+            result_data = json.loads(response)
+        elif hasattr(response, "dict"):
+            result_data = response.dict()
+        else:
+            result_data = response
+        # 遍历所有narrative_layer -> shot_group -> shot_info
+        shot_images = []
+        for node in result_data.get("narrative_layer", []):
+            for group in node.get("shot_group", []):
+                group_id = group.get("id", "")
+                for shot in group.get("shot_info", []):
+                    shot_id = shot.get("id", "")
+                    frame_time = shot.get("frame")
+                    if frame_time:
+                        start_time = frame_time.split("-")[0].strip()
+                        img_name = f"{task_id}_group{group_id}_shot{shot_id}.jpg"
+                        img_path = os.path.join("/tmp", img_name)
+                        ffmpeg_cmd = f"ffmpeg -y -ss {start_time} -i '{video_path}' -frames:v 1 -q:v 2 '{img_path}'"
+                        os.system(ffmpeg_cmd)
+                        if os.path.exists(img_path):
+                            oss_img_key = (
+                                f"toolbox/extract_video_script/{task_id}/img/{img_name}"
+                            )
+                            utils.aliyun_oss_utils.upload(
+                                img_path, key=oss_img_key, acl="public-read"
+                            )
+                            shot_images.append(oss_img_key)
+                            local_files.append(img_path)
+        # 7.2 保存结构化结果到本地文件
         with open("result.json", "w", encoding="utf-8") as f:
-            f.write(response)
+            if isinstance(response, str):
+                f.write(response)
+            else:
+                json.dump(response, f, ensure_ascii=False, indent=2)
+        local_files.append("result.json")
+
         utils.aliyun_oss_utils.upload(
             local_path="result.json",
             key=f"toolbox/extract_video_script/{task_id}/result.json",
+            acl="public-read",
         )
 
         operation = """
