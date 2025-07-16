@@ -35,7 +35,10 @@ class ExtractVideoScriptRequestBody(ToolboxRequestBody):
 
 
 class CoreLayer(BaseModel):
-    summary: str = Field(..., description="视频总结")
+    summary: str = Field(
+        ...,
+        description="视频总结，需详细描述视频主旨、内容亮点、情感氛围等，不少于2-3句话",
+    )
     hook: str | None = Field(
         default=None, description="视频的原始钩子，视频最开头提供，可能没有"
     )
@@ -46,14 +49,30 @@ class CoreLayer(BaseModel):
         description="视频受众综合分析，包含年龄层次、消费能力、兴趣爱好、观看习惯、地域分布等维度",
     )
     brand: str = Field(..., description="品牌信息")
-    copywriting: str = Field(..., description="文案要点")
+    copywriting: str = Field(
+        ...,
+        description="总结整个视频的文案，文案之间用;分割。只提取广告语、宣传语、产品介绍、核心观点、号召性用语等与内容表达直接相关的文案，不包含与文案无关的字幕、时间、地名、人物名、品牌水印、月份、日期、纯数字、无意义词语等（如April、September、四月、九月等）。不包含水印、旁白字幕、背景说明、无关屏幕文字，只保留真正的文案内容，保持原文顺序，不做任何修改。只输出文案内容，不要输出任何解释、注释、markdown、代码块等。",
+    )
+    copywriting_chinese: str = Field(
+        ...,
+        description="总结整个视频的文案，文案之间用;分割。无论原文是什么语言，全部翻译成中文。只提取与内容表达直接相关的文案，不包含与文案无关的字幕、时间、地名、人物名、品牌水印、月份、日期、纯数字、无意义词语等（如April、September、四月、九月等）。不包含水印、旁白字幕、背景说明、无关屏幕文字，只保留真正的文案内容，保持原文顺序。只输出翻译后的文案内容，不要输出任何解释、注释、markdown、代码块等。",
+    )
+    copywriting_key: str = Field(
+        ...,
+        description="文案要点（分点总结，每点简明扼要，概括文案核心内容）。只基于真正的文案内容进行总结，不包含无关信息。",
+    )
 
 
 class ShotInfo(BaseModel):
     id: str = Field(..., description="镜头编号")
     frame: str | None = Field(default=None, description="时间帧")
-    visual: str | None = Field(default=None, description="视觉内容")
-    sound: str | None = Field(default=None, description="声音内容")
+    visual: str | None = Field(
+        default=None,
+        description="视觉内容，需详细描述画面、色彩、光线、构图、人物动作、环境氛围等，不少于2句话",
+    )
+    sound: str | None = Field(
+        default=None, description="声音内容，需详细描述背景音、对白、音效、情感氛围等"
+    )
     watermark_text: str | None = Field(default=None, description="水印文字")
     subtitle_text: str | None = Field(default=None, description="旁白字幕")
     other_text: str | None = Field(default=None, description="其他文字信息")
@@ -61,9 +80,16 @@ class ShotInfo(BaseModel):
 
 class ShotGroup(BaseModel):
     id: str = Field(..., description="分镜编号")
-    scene_script: str | None = Field(default=None, description="分镜脚本")
-    visual_content: str | None = Field(default=None, description="画面内容")
-    audio_content: str | None = Field(default=None, description="音频内容")
+    scene_script: str | None = Field(
+        default=None,
+        description="分镜脚本，需详细描述场景、动作、氛围、情感、环境、镜头语言等，不少于2-3句话",
+    )
+    visual_content: str | None = Field(
+        default=None, description="画面内容，需具体描述视觉细节、色彩、光线、构图等"
+    )
+    audio_content: str | None = Field(
+        default=None, description="音频内容，需具体描述声音细节、对白、音效、音乐等"
+    )
     shot_method: str | None = Field(default=None, description="拍摄方法")
     operation_scheme: str | None = Field(default=None, description="运镜方案")
     shooting_angle: str | None = Field(default=None, description="拍摄角度")
@@ -76,7 +102,10 @@ class ShotGroup(BaseModel):
 
 class NarrativeNode(BaseModel):
     id: str = Field(..., description="叙事节点编号")
-    desc: str | None = Field(default=None, description="节点描述")
+    desc: str | None = Field(
+        default=None,
+        description="节点描述，需详细描述场景、情节、氛围、情感、人物关系等，不少于2-3句话",
+    )
     core_attraction: str | None = Field(default=None, description="核心吸引点")
     hook_design: str | None = Field(default=None, description="钩子设计")
     pain_point: str | None = Field(default=None, description="痛点")
@@ -85,28 +114,40 @@ class NarrativeNode(BaseModel):
 
 
 class FourPartOpening(BaseModel):
-    content_desc: str | None = Field(default=None, description="开头内容描述")
+    content_desc: str | None = Field(
+        default=None,
+        description="开头内容描述，需详细描述场景、动作、氛围、情感、环境等，不少于2-3句话",
+    )
     core_attraction: str | None = Field(default=None, description="核心吸引点")
     hook_design: str | None = Field(default=None, description="钩子设计")
     attraction_score: float | None = Field(default=None, description="吸引力评分")
 
 
 class FourPartContinue(BaseModel):
-    content_desc: str | None = Field(default=None, description="承接内容描述")
+    content_desc: str | None = Field(
+        default=None,
+        description="承接内容描述，需详细描述承接内容的情节、氛围、情感、转折等，不少于2-3句话",
+    )
     pain_point: str | None = Field(default=None, description="痛点")
     value_preview: str | None = Field(default=None, description="价值预告")
     continue_score: float | None = Field(default=None, description="承接评分")
 
 
 class FourPartCore(BaseModel):
-    content_desc: str | None = Field(default=None, description="核心内容描述")
+    content_desc: str | None = Field(
+        default=None,
+        description="核心内容描述，需详细描述核心情节、场景、动作、情感、价值传递等，不少于2-3句话",
+    )
     value_delivery: str | None = Field(default=None, description="价值传递")
     brand_placement: str | None = Field(default=None, description="品牌植入")
     value_score: float | None = Field(default=None, description="价值评分")
 
 
 class FourPartSummary(BaseModel):
-    content_desc: str | None = Field(default=None, description="结尾内容描述")
+    content_desc: str | None = Field(
+        default=None,
+        description="结尾内容描述，需详细描述结尾场景、情感、总结、氛围等，不少于2-3句话",
+    )
     key_points: str | None = Field(default=None, description="关键点")
     cta_design: str | None = Field(default=None, description="CTA设计")
     marketing_loop: str | None = Field(default=None, description="营销闭环")
