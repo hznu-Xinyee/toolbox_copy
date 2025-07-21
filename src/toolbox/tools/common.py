@@ -5,8 +5,10 @@ import logging
 import uuid
 
 from pydantic import BaseModel, Field
+from sqlmodel import select, insert, update
 
 from toolbox.config.config import Config
+from toolbox.models.database.task import TaskTable
 from toolbox.utils.utils import Utils
 
 logger = logging.getLogger(__name__)
@@ -90,47 +92,35 @@ def toolbox_update(
         ToolboxResponse: 工具箱响应体
     """
     task_id = getattr(request_body, "task_id", "")
-    user_id = getattr(request_body, "user_id", None)  # 使用 None 而不是空字符串
-    select_operation = """
-SELECT * FROM task
-WHERE task_id = %s;
-"""
-    select_params = (task_id,)
-    select_result = utils.mysql_utils.execute(select_operation, select_params)
-    if select_result:
+    select_stmt = select(TaskTable).where(TaskTable.task_id == uuid.UUID(task_id))
+    with utils.db_utils.get_session() as session:
+        result = session.execute(select_stmt).first()
+    if result:
         logger.info(f"任务 {task_id} 已存在, 更新状态")
-        update_operation = """
-UPDATE task
-SET code = %s, message = %s, request_body = %s
-WHERE task_id = %s;
-"""
-        update_params = (
-            code,
-            message,
-            request_body.model_dump_json(
-                exclude_none=True,
-            ),
-            task_id,
+        update_stmt = (
+            update(TaskTable)
+            .where(TaskTable.task_id == uuid.UUID(task_id))
+            .values(
+                code=code,
+                message=message,
+                request_body=request_body.model_dump(exclude_none=True),
+            )
         )
-        utils.mysql_utils.execute(update_operation, update_params)
+        with utils.db_utils.get_session() as session:
+            session.execute(update_stmt)
+            session.commit()
     else:
         logger.info(f"任务 {task_id} 不存在, 创建新任务")
-        insert_operation = """
-INSERT INTO task
-(task_id, user_id, tool, code, message, request_body)
-values (%s, %s, %s, %s, %s, %s);
-"""
-        insert_params = (
-            task_id,
-            user_id,
-            tool,
-            202,
-            "任务正在处理",
-            request_body.model_dump_json(
-                exclude_none=True,
-            ),
+        insert_stmt = insert(TaskTable).values(
+            task_id=uuid.UUID(task_id),
+            tool=tool,
+            code=202,
+            message="任务正在处理",
+            request_body=request_body.model_dump(exclude_none=True),
         )
-        utils.mysql_utils.execute(insert_operation, insert_params)
+        with utils.db_utils.get_session() as session:
+            session.execute(insert_stmt)
+            session.commit()
     return ToolboxResponseBody(
         code=code,
         message=message,

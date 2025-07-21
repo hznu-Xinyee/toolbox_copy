@@ -1,10 +1,10 @@
 """获取视频下载链接"""
 
-import json
 import logging
 import os
 
 import pandas as pd
+from sqlalchemy import insert
 
 from toolbox.tools.common import (
     ToolboxRequestBody,
@@ -12,6 +12,7 @@ from toolbox.tools.common import (
     toolbox_update,
     toolbox_init,
 )
+from toolbox.models.database.get_video_link import GetVideoLinkTable
 
 logger = logging.getLogger(__name__)
 
@@ -110,22 +111,15 @@ def get_video_link(args: GetVideoLinkRequestBody) -> ToolboxResponseBody:
             expires=args.expires,
         )
 
-        result_str = json.dumps(
-            results,
-            ensure_ascii=False,
+        insert_stmt = insert(GetVideoLinkTable).values(
+            task_id=task_id,
+            result=results,
+            xlsx_download_link=xlsx_download_link,
+            csv_download_link=csv_download_link,
         )
-        operation = """
-INSERT INTO get_video_link
-(task_id, result, xlsx_download_link, csv_download_link)
-VALUES (%s, %s, %s, %s)
-"""
-        params = (
-            task_id,
-            result_str,
-            xlsx_download_link,
-            csv_download_link,
-        )
-        utils.mysql_utils.execute(operation, params)
+        with utils.db_utils.get_session() as session:
+            session.execute(insert_stmt)
+            session.commit()
 
         logger.info(f"任务 {task_id} 运行成功")
         return toolbox_update(

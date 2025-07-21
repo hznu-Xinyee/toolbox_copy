@@ -6,6 +6,7 @@ import logging
 from PIL import Image
 from pillow_heif import register_heif_opener
 from pydantic import BaseModel
+from sqlalchemy import insert
 
 from toolbox.tools.common import (
     ToolboxRequestBody,
@@ -13,6 +14,7 @@ from toolbox.tools.common import (
     toolbox_init,
     toolbox_update,
 )
+from toolbox.models.database.search_rednote_note import SearchRednoteNoteTable
 
 logger = logging.getLogger(__name__)
 
@@ -323,26 +325,22 @@ def search_rednote_note(args: SearchRednoteNoteRequestBody) -> ToolboxResponseBo
                 image_oss_paths = json.dumps(image_oss_paths, ensure_ascii=False)
 
             # 插入到数据库
-            operation = """
-INSERT INTO search_rednote_note
-(task_id, note_id, original_json_data_oss_path, title, description, like_count, comment_count, share_count, nice_count, image_oss_paths, video_oss_path)
-VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
-"""
-            params = (
-                task_id,
-                note.note_id,
-                original_json_data_oss_path,
-                note.title,
-                note.description,
-                note.like_count,
-                note.comment_count,
-                note.share_count,
-                note.nice_count,
-                image_oss_paths,
-                video_oss_path,
+            insert_stmt = insert(SearchRednoteNoteTable).values(
+                task_id=task_id,
+                note_id=note.note_id,
+                original_json_data_oss_path=original_json_data_oss_path,
+                title=note.title,
+                description=note.description,
+                like_count=note.like_count,
+                comment_count=note.comment_count,
+                share_count=note.share_count,
+                nice_count=note.nice_count,
+                image_oss_paths=image_oss_paths,
+                video_oss_path=video_oss_path,
             )
-            utils.mysql_utils.execute(operation, params)
-
+            with utils.db_utils.get_session() as session:
+                session.execute(insert_stmt)
+                session.commit()
         logger.info("任务 %s 运行成功", task_id)
         return toolbox_update(
             tool="search_rednote_note",

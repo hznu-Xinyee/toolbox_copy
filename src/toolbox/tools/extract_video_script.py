@@ -5,6 +5,8 @@ import logging
 import os
 
 from pydantic import BaseModel, Field
+from sqlalchemy import insert
+from toolbox.models.database.extract_video_script import ExtractVideoScriptTable
 
 from toolbox.tools.common import (
     ToolboxRequestBody,
@@ -285,16 +287,14 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
             acl="public-read",
         )
 
-        operation = """
-INSERT INTO extract_video_script
-(task_id, data)
-VALUES (%s, %s)
-"""
-        params = (
-            task_id,
-            response,
+        insert_stmt = insert(ExtractVideoScriptTable).values(
+            task_id=task_id,
+            data=response,
         )
-        utils.mysql_utils.execute(operation, params)
+        with utils.db_utils.get_session() as session:
+            session.execute(insert_stmt)
+            session.commit()
+
         logger.info(f"任务 {task_id} 运行成功, 结果: {response}")
 
         return toolbox_update(

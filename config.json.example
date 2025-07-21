@@ -9,15 +9,11 @@
         "api_key": "",
         "max_retries": 3
     },
-    "mysql_config": {
-        "hostname": "",
-        "port": 3306,
-        "username": "",
-        "password": "",
-        "database": ""
-    },
     "gcp_config": {
         "project_id": "",
         "api_key": ""
+    },
+    "db_config": {
+        "url": ""
     }
 }

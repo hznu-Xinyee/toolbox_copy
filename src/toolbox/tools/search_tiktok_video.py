@@ -4,6 +4,7 @@ import json
 import logging
 
 from pydantic import BaseModel
+from sqlalchemy import insert
 
 from toolbox.tools.common import (
     ToolboxRequestBody,
@@ -11,6 +12,7 @@ from toolbox.tools.common import (
     toolbox_init,
     toolbox_update,
 )
+from toolbox.models.database.search_tiktok_video import SearchTikTokVideoTable
 
 logger = logging.getLogger(__name__)
 
@@ -351,30 +353,27 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> ToolboxResponseBo
                     music_oss_path = None
 
             # 插入到数据库
-            operation = """
-INSERT INTO search_tiktok_video
-(task_id, aweme_id, original_json_data_oss_path, description, bookmark_count, like_count, comment_count, play_count, share_count, download_count, share_url, cover_oss_path, video_oss_path, music_title, music_author, music_oss_path)
-VALUES(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
-"""
-            params = (
-                task_id,
-                result.aweme_id,
-                original_json_data_oss_path,
-                result.description,
-                result.bookmark_count,
-                result.like_count,
-                result.comment_count,
-                result.play_count,
-                result.share_count,
-                result.download_count,
-                result.share_url,
-                cover_oss_path,
-                video_oss_path,
-                result.music_title,
-                result.music_author,
-                music_oss_path,
+            insert_stmt = insert(SearchTikTokVideoTable).values(
+                task_id=task_id,
+                aweme_id=result.aweme_id,
+                original_json_data_oss_path=original_json_data_oss_path,
+                description=result.description,
+                bookmark_count=result.bookmark_count,
+                like_count=result.like_count,
+                comment_count=result.comment_count,
+                play_count=result.play_count,
+                share_count=result.share_count,
+                download_count=result.download_count,
+                share_url=result.share_url,
+                cover_oss_path=cover_oss_path,
+                video_oss_path=video_oss_path,
+                music_title=result.music_title,
+                music_author=result.music_author,
+                music_oss_path=music_oss_path,
             )
-            utils.mysql_utils.execute(operation, params)
+            with utils.db_utils.get_session() as session:
+                session.execute(insert_stmt)
+                session.commit()
 
         logger.info("任务 %s 运行成功", task_id)
         return toolbox_update("search_tiktok_video", 200, "运行成功", args, utils)
