@@ -21,7 +21,6 @@ class SearchTikTokVideoRequestBody(ToolboxRequestBody):
     """TikTok 视频爬虫请求体
 
     Attributes:
-        user_id (str): 用户ID，任务执行者
         keyword (str): 关键词.
         count (int): 数量.
         sort_type (int, optional): 排序. Defaults to 1.

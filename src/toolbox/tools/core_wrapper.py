@@ -19,7 +19,6 @@ class CoreWrapperRequestBody(ToolboxRequestBody):
     """Core Wrapper 请求体
 
     Attributes:
-        user_id (str): 用户 ID, 任务执行者
         core_fc_url (str): Core FC URL
         args (dict): 请求参数, 透传给 core.
     """

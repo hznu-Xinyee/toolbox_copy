@@ -19,6 +19,11 @@ from toolbox.tools.search_tiktok_video import (
     SearchTikTokVideoRequestBody,
     search_tiktok_video,
 )
+from toolbox.tools.download_tiktok_video import (
+    DownloadTikTokVideoRequestBody,
+    download_tiktok_video,
+)
+
 from toolbox.tools.split_scene import SplitSceneRequestBody, split_scene
 
 app = FastAPI()
@@ -27,6 +32,11 @@ app = FastAPI()
 @app.post("/search_tiktok_video/")
 async def search_tiktok_video_api(item: SearchTikTokVideoRequestBody):
     return search_tiktok_video(item)
+
+
+@app.post("/download_tiktok_video/")
+async def download_tiktok_video_api(item: DownloadTikTokVideoRequestBody):
+    return download_tiktok_video(item)
 
 
 @app.post("/split_scene/")
