@@ -108,6 +108,10 @@ class NarrativeNode(BaseModel):
         default=None,
         description="节点描述，需详细描述场景、情节、氛围、情感、人物关系等，不少于2-3句话",
     )
+    desc_simple: str | None = Field(
+        default=None,
+        description="用最简短的话概括画面内容，尽量用主谓宾结构，用于快速理解画面内容，不要超过10个字",
+    )
     core_attraction: str | None = Field(default=None, description="核心吸引点")
     hook_design: str | None = Field(default=None, description="钩子设计")
     pain_point: str | None = Field(default=None, description="痛点")
