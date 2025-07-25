@@ -67,6 +67,13 @@ class TaskTable(SQLModel, table=True):
             nullable=True,
         ),
     )
+    result_body: dict | None = Field(
+        description="结果",
+        sa_column=Column(
+            JSON,
+            nullable=True,
+        ),
+    )
 
     created_at: datetime | None = Field(
         description="创建时间",

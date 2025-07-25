@@ -2,55 +2,80 @@
 
 import json
 import logging
+from typing import Literal
 
 from PIL import Image
 from pillow_heif import register_heif_opener
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import insert
 
-from toolbox.tools.common import (
-    ToolboxRequestBody,
-    ToolboxResponseBody,
-    toolbox_init,
-    toolbox_update,
-)
 from toolbox.models.database.search_rednote_note import SearchRednoteNoteTable
+from toolbox.tools.common import (
+    ToolboxFCRequest,
+    update_task,
+)
+from toolbox.utils.utils import utils
 
 logger = logging.getLogger(__name__)
 
 register_heif_opener()
 
 
-class SearchRednoteNoteRequestBody(ToolboxRequestBody):
-    """小红书爬虫请求体
+class SearchRednoteNoteRequest(BaseModel):
+    """小红书爬虫请求体"""
 
-    Attributes:
-        keyword (str): 关键词
-        count (int): 搜索数量
-        sort_type (str, optional): 排序规则. Defaults to "general".
-            - "general": 综合排序（默认）
-            - "time_descending": 最新发布
-            - "popularity_descending": 最多点赞
-            - "comment_descending": 最多评论
-            - "collect_descending": 最多收藏
-        filter_note_type (str, optional): 筛选笔记类型. Defaults to "不限".
-            - "不限": 所有类型（默认）
-            - "视频笔记": 仅视频
-            - "普通笔记": 仅图文
-        filter_note_time (str, optional): 筛选笔记发布时间. Defaults to "不限".
-            - "不限": 所有时间（默认）
-            - "一天内": 24小时内
-            - "一周内": 7天内
-            - "半年内": 6个月内
-        search_limit (int, optional): 最多请求次数, 防止死循环. Defaults to 20.
-    """
+    keyword: str = Field(description="关键词")
+    count: int = Field(description="搜索数量")
+    sort_type: Literal[
+        "general",
+        "time_descending",
+        "popularity_descending",
+        "comment_descending",
+        "collect_descending",
+    ] = Field(
+        default="general",
+        description="""
+排序规则.
+- "general": 综合排序（默认）
+- "time_descending": 最新发布
+- "popularity_descending": 最多点赞
+- "comment_descending": 最多评论
+- "collect_descending": 最多收藏
+""",
+    )
+    filter_note_type: Literal[
+        "不限",
+        "视频笔记",
+        "普通笔记",
+    ] = Field(
+        default="不限",
+        description="""
+筛选笔记类型.
+- "不限": 所有类型（默认）
+- "视频笔记": 仅视频
+- "普通笔记": 仅图文
+""",
+    )
+    filter_note_time: Literal[
+        "不限",
+        "一天内",
+        "一周内",
+        "半年内",
+    ] = Field(
+        default="不限",
+        description="""
+筛选笔记发布时间.
+- "不限": 所有时间（默认）
+- "一天内": 24小时内
+- "一周内": 7天内
+- "半年内": 6个月内
+""",
+    )
+    search_limit: int = Field(default=20, description="最多请求次数")
 
-    keyword: str
-    count: int
-    sort_type: str = "general"
-    filter_note_type: str = "不限"
-    filter_note_time: str = "不限"
-    search_limit: int = 20
+
+class SearchRednoteNoteFCRequest(ToolboxFCRequest, SearchRednoteNoteRequest):
+    pass
 
 
 class RednoteNote(BaseModel):
@@ -86,6 +111,12 @@ class RednoteNote(BaseModel):
 
     image_urls: list[list[str]] | None = None
     video_urls: list[str] | None = None
+
+
+class SearchRednoteNoteResult(BaseModel):
+    """小红书笔记搜索结果体"""
+
+    notes: list[SearchRednoteNoteTable] = Field(description="笔记列表")
 
 
 def _rednote_parse_note(data: dict) -> RednoteNote:
@@ -153,26 +184,21 @@ def _rednote_parse_note(data: dict) -> RednoteNote:
     )
 
 
-def search_rednote_note(args: SearchRednoteNoteRequestBody) -> ToolboxResponseBody:
+def search_rednote_note(args: SearchRednoteNoteFCRequest):
     """小红书爬虫
 
     Args:
-        args (SearchRednoteNoteRequestBody): 请求体.
-
-    Returns:
-        ToolboxResponse: 工具箱响应体
+        args (SearchRednoteNoteFCRequest): 请求体.
     """
-    init_result = toolbox_init(args)
-    if isinstance(init_result, ToolboxResponseBody):
-        return init_result
-    task_id, utils = init_result
+    task_id = args.task_id
 
-    toolbox_update(
+    update_task(
+        task_id=task_id,
         tool="search_rednote_note",
         code=202,
         message="任务正在处理",
         request_body=args,
-        utils=utils,
+        result_body=None,
     )
 
     try:
@@ -246,6 +272,7 @@ def search_rednote_note(args: SearchRednoteNoteRequestBody) -> ToolboxResponseBo
 
         logger.info("搜索完成, 共找到 %d 个笔记", len(note_search_results))
 
+        results = []
         for note in note_search_results:
             # 上传原始 JSON 到 OSS
             original_json_data_oss_path = (
@@ -324,6 +351,22 @@ def search_rednote_note(args: SearchRednoteNoteRequestBody) -> ToolboxResponseBo
             else:
                 image_oss_paths = json.dumps(image_oss_paths, ensure_ascii=False)
 
+            results.append(
+                SearchRednoteNoteTable(
+                    task_id=task_id,
+                    note_id=note.note_id,
+                    original_json_data_oss_path=original_json_data_oss_path,
+                    title=note.title,
+                    description=note.description,
+                    like_count=note.like_count,
+                    comment_count=note.comment_count,
+                    share_count=note.share_count,
+                    nice_count=note.nice_count,
+                    image_oss_paths=image_oss_paths,
+                    video_oss_path=video_oss_path,
+                )
+            )
+
             # 插入到数据库
             insert_stmt = insert(SearchRednoteNoteTable).values(
                 task_id=task_id,
@@ -342,19 +385,21 @@ def search_rednote_note(args: SearchRednoteNoteRequestBody) -> ToolboxResponseBo
                 session.execute(insert_stmt)
                 session.commit()
         logger.info("任务 %s 运行成功", task_id)
-        return toolbox_update(
+        update_task(
+            task_id=task_id,
             tool="search_rednote_note",
             code=200,
             message="运行成功",
             request_body=args,
-            utils=utils,
+            result_body=results,
         )
     except Exception as e:
         logger.exception(f"任务 {task_id} 运行失败: {e}")
-        return toolbox_update(
+        update_task(
+            task_id=task_id,
             tool="search_rednote_note",
             code=500,
             message=f"运行失败: {e}",
             request_body=args,
-            utils=utils,
+            result_body=None,
         )

@@ -4,52 +4,51 @@ import json
 import logging
 
 import requests
+from pydantic import BaseModel, Field
 
 from toolbox.tools.common import (
-    ToolboxRequestBody,
-    ToolboxResponseBody,
-    toolbox_update,
-    toolbox_init,
+    ToolboxFCRequest,
+    update_task,
 )
 
 logger = logging.getLogger(__name__)
 
 
-class CoreWrapperRequestBody(ToolboxRequestBody):
-    """Core Wrapper 请求体
+class CoreWrapperRequest(BaseModel):
+    """Core Wrapper 请求体"""
 
-    Attributes:
-        core_fc_url (str): Core FC URL
-        args (dict): 请求参数, 透传给 core.
-    """
-
-    core_fc_url: str
-    args: dict
+    core_fc_url: str = Field(description="Core FC URL")
+    args: dict = Field(description="请求参数, 透传给 core")
 
 
-def core_wrapper(args: CoreWrapperRequestBody) -> ToolboxResponseBody:
+class CoreWrapperFCRequest(ToolboxFCRequest, CoreWrapperRequest):
+    pass
+
+
+class CoreWrapperResult(BaseModel):
+    """Core Wrapper 结果体"""
+
+    success: bool = Field(default=False)
+
+
+def core_wrapper(args: CoreWrapperFCRequest) -> None:
     """Core Wrapper
 
     Args:
-        args (CoreWrapperRequestBody): 请求体
-
-    Returns:
-        ToolboxResponseBody: 工具箱响应体
+        args (CoreWrapperFCRequest): 请求体
     """
-    init_result = toolbox_init(args)
-    if isinstance(init_result, ToolboxResponseBody):
-        return init_result
-    _, utils = init_result
+    task_id = args.task_id
 
     api_removed_args = args.copy()
     api_removed_args.args = api_removed_args.args.get("task_config", {})
 
-    toolbox_update(
+    update_task(
+        task_id=task_id,
         tool="core_wrapper",
         code=202,
         message="任务正在处理",
         request_body=api_removed_args,
-        utils=utils,
+        result_body=None,
     )
 
     try:
@@ -62,19 +61,21 @@ def core_wrapper(args: CoreWrapperRequestBody) -> ToolboxResponseBody:
             raise RuntimeError(
                 f"状态码: {response.status_code}, 响应内容: {response.text}"
             )
-        return toolbox_update(
+        update_task(
+            task_id=task_id,
             tool="core_wrapper",
             code=200,
             message="Core FC 请求成功",
             request_body=api_removed_args,
-            utils=utils,
+            result_body=CoreWrapperResult(success=True),
         )
     except Exception as e:
         logger.error(f"Core FC 请求失败: {e}")
-        return toolbox_update(
+        update_task(
+            task_id=task_id,
             tool="core_wrapper",
             code=500,
             message=f"Core FC 请求失败: {e}",
             request_body=api_removed_args,
-            utils=utils,
+            result_body=CoreWrapperResult(success=False),
         )

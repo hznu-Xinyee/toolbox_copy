@@ -6,15 +6,14 @@ import os
 
 from pydantic import BaseModel, Field
 from sqlalchemy import insert
-from toolbox.models.database.extract_video_script import ExtractVideoScriptTable
 
+from toolbox.models.database.extract_video_script import ExtractVideoScriptTable
 from toolbox.tools.common import (
-    ToolboxRequestBody,
-    ToolboxResponseBody,
-    toolbox_init,
-    toolbox_update,
+    ToolboxFCRequest,
+    update_task,
 )
 from toolbox.utils.mllm_impl.common import Content, Message
+from toolbox.utils.utils import utils
 
 logger = logging.getLogger(__name__)
 
@@ -22,18 +21,15 @@ logger = logging.getLogger(__name__)
 MLLM_MODEL = "gemini-2.5-flash"
 
 
-class ExtractVideoScriptRequestBody(ToolboxRequestBody):
-    """
-    视频脚本提取请求体
+class ExtractVideoScriptRequest(BaseModel):
+    """视频脚本提取请求体"""
 
-    Attributes:
-        video_url (str): 视频链接
-        extra_info (str): 用户补充信息, 供AI参考
-        model (str): 使用的模型, 默认 gemini-2.5-flash
-    """
+    video_url: str = Field(description="视频链接")
+    extra_info: str | None = Field(default=None, description="用户补充信息, 供AI参考")
 
-    video_url: str
-    extra_info: str | None = None
+
+class ExtractVideoScriptFCRequest(ToolboxFCRequest, ExtractVideoScriptRequest):
+    pass
 
 
 class CoreLayer(BaseModel):
@@ -178,7 +174,7 @@ class VideoStructure(BaseModel):
     )
 
 
-CHINESE_PROMPT = """
+PROMPT = """
 请根据下方视频内容，输出结构化 JSON，严格遵循以下要求：
 
 1. 只输出标准 JSON，不要输出任何注释、解释、markdown 标记或多余内容。
@@ -194,26 +190,27 @@ CHINESE_PROMPT = """
 """
 
 
-def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponseBody:
+class ExtractVideoScriptResult(BaseModel):
+    """视频脚本提取结果"""
+
+    structure: VideoStructure = Field(
+        description="视频脚本提取结果",
+    )
+
+
+def extract_video_script(args: ExtractVideoScriptFCRequest):
     """视频脚本提取
 
     Args:
-        args (ExtractVideoScriptRequestBody): 请求体
-
-    Returns:
-        ToolboxResponseBody: 工具箱响应体
+        args (ExtractVideoScriptFCRequest): 请求体
     """
-    init_result = toolbox_init(args)
-    if isinstance(init_result, ToolboxResponseBody):
-        return init_result
-    task_id, utils = init_result
-
-    toolbox_update(
+    task_id = args.task_id
+    update_task(
+        task_id=task_id,
         tool="extract_video_script",
         code=202,
         message="任务正在处理",
         request_body=args,
-        utils=utils,
     )
 
     local_files = []  # 记录所有本地生成的文件
@@ -228,7 +225,7 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
         oss_key = f"toolbox/extract_video_script/{task_id}/input{video_ext}"
         utils.aliyun_oss_utils.upload(video_path, key=oss_key, acl="public-read")
 
-        text_prompt = CHINESE_PROMPT
+        text_prompt = PROMPT
         messages = [
             Message(
                 role="user",
@@ -301,19 +298,23 @@ def extract_video_script(args: ExtractVideoScriptRequestBody) -> ToolboxResponse
 
         logger.info(f"任务 {task_id} 运行成功, 结果: {response}")
 
-        return toolbox_update(
+        update_task(
+            task_id=task_id,
             tool="extract_video_script",
             code=200,
             message="视频脚本提取成功",
             request_body=args,
-            utils=utils,
+            result_body=ExtractVideoScriptResult(
+                structure=VideoStructure.model_validate(response)
+            ),
         )
     except Exception as e:
         logger.exception(f"任务 {task_id} 运行失败: {e}")
-        return toolbox_update(
+        update_task(
+            task_id=task_id,
             tool="extract_video_script",
             code=500,
             message=f"运行失败: {e}",
             request_body=args,
-            utils=utils,
+            result_body=None,
         )

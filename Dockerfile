@@ -22,4 +22,4 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 ENTRYPOINT []
 
-CMD ["uvicorn", "toolbox.app:app", "--host", "0.0.0.0", "--port", "9000"]
+CMD ["uvicorn", "toolbox.fc:fc", "--host", "0.0.0.0", "--port", "9000"]

@@ -3,30 +3,32 @@
 import json
 import logging
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import insert
 
-from toolbox.tools.common import (
-    ToolboxRequestBody,
-    ToolboxResponseBody,
-    toolbox_init,
-    toolbox_update,
-)
 from toolbox.models.database.download_tiktok_video import DownloadTikTokVideoTable
+from toolbox.tools.common import (
+    ToolboxFCRequest,
+    update_task,
+)
+from toolbox.utils.utils import utils
 
 logger = logging.getLogger(__name__)
 
 
-class DownloadTikTokVideoRequestBody(ToolboxRequestBody):
-    """TikTok 视频下载请求体
+class DownloadTikTokVideoRequest(BaseModel):
+    """TikTok 视频下载请求体"""
 
-    Attributes:
-        aweme_id (str | None): 作品 ID, 如果提供则下载指定作品.
-        share_url (str | None): 分享链接, 如果提供则从分享链接中获取作品 ID.
-    """
+    aweme_id: str | None = Field(
+        default=None, description="作品 ID, 如果提供则下载指定作品"
+    )
+    share_url: str | None = Field(
+        default=None, description="分享链接, 如果提供则从分享链接中获取作品 ID"
+    )
 
-    aweme_id: str | None = None
-    share_url: str | None = None
+
+class DownloadTikTokVideoFCRequest(ToolboxFCRequest, DownloadTikTokVideoRequest):
+    pass
 
 
 class TikTokAweme(BaseModel):
@@ -71,6 +73,14 @@ class TikTokAweme(BaseModel):
     music_title: str | None = None
     music_author: str | None = None
     music_urls: list[str] | None = None
+
+
+class DownloadTikTokVideoResult(BaseModel):
+    """TikTok 视频下载结果"""
+
+    aweme_info: DownloadTikTokVideoTable = Field(
+        description="TikTok 作品信息",
+    )
 
 
 def _tiktok_parse_aweme(data: dict) -> TikTokAweme:
@@ -150,36 +160,32 @@ def _tiktok_parse_aweme(data: dict) -> TikTokAweme:
     )
 
 
-def download_tiktok_video(args: DownloadTikTokVideoRequestBody) -> ToolboxResponseBody:
+def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
     """TikTok 视频爬虫
 
     Args:
-        args (DownloadTikTokVideoRequestBody): 请求体.
-
-    Returns:
-        ToolboxResponse: 工具箱响应体
+        args (DownloadTikTokVideoFCRequest): 请求体.
     """
-    init_result = toolbox_init(args)
-    if isinstance(init_result, ToolboxResponseBody):
-        return init_result
-    task_id, utils = init_result
+    task_id = args.task_id
 
-    toolbox_update(
+    update_task(
+        task_id=task_id,
         tool="download_tiktok_video",
         code=202,
         message="任务正在处理",
         request_body=args,
-        utils=utils,
+        result_body=None,
     )
 
     try:
         if args.aweme_id is None and args.share_url is None:
-            return toolbox_update(
+            update_task(
+                task_id=task_id,
                 tool="download_tiktok_video",
                 code=400,
                 message="aweme_id 和 share_url 不能同时为空",
                 request_body=args,
-                utils=utils,
+                result_body=None,
             )
 
         aweme_id = args.aweme_id
@@ -196,12 +202,13 @@ def download_tiktok_video(args: DownloadTikTokVideoRequestBody) -> ToolboxRespon
         response = utils.tikhub_utils.session.get(url, params=params)
         if response.status_code != 200:
             logger.error("请求 TikHub API 失败, 状态码: %d", response.status_code)
-            return toolbox_update(
+            update_task(
+                task_id=task_id,
                 tool="download_tiktok_video",
                 code=500,
                 message=f"请求 TikHub API 失败, 状态码: {response.status_code}",
                 request_body=args,
-                utils=utils,
+                result_body=None,
             )
         response = response.json()
         result = _tiktok_parse_aweme(response.get("data", {})[0])
@@ -297,6 +304,25 @@ def download_tiktok_video(args: DownloadTikTokVideoRequestBody) -> ToolboxRespon
                 music_oss_path = None
 
         # 插入到数据库
+        result_body = DownloadTikTokVideoTable(
+            task_id=task_id,
+            aweme_id=result.aweme_id,
+            original_json_data_oss_path=original_json_data_oss_path,
+            description=result.description,
+            bookmark_count=result.bookmark_count,
+            like_count=result.like_count,
+            comment_count=result.comment_count,
+            play_count=result.play_count,
+            share_count=result.share_count,
+            download_count=result.download_count,
+            share_url=result.share_url,
+            cover_oss_path=cover_oss_path,
+            video_oss_path=video_oss_path,
+            music_title=result.music_title,
+            music_author=result.music_author,
+            music_oss_path=music_oss_path,
+        )
+
         insert_stmt = insert(DownloadTikTokVideoTable).values(
             task_id=task_id,
             aweme_id=result.aweme_id,
@@ -320,9 +346,21 @@ def download_tiktok_video(args: DownloadTikTokVideoRequestBody) -> ToolboxRespon
             session.commit()
 
         logger.info("任务 %s 运行成功", task_id)
-        return toolbox_update("download_tiktok_video", 200, "运行成功", args, utils)
+        update_task(
+            task_id=task_id,
+            tool="download_tiktok_video",
+            code=200,
+            message="运行成功",
+            request_body=args,
+            result_body=DownloadTikTokVideoResult(aweme_info=result_body),
+        )
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        return toolbox_update(
-            "download_tiktok_video", 500, f"运行失败: {e}", args, utils
+        update_task(
+            task_id=task_id,
+            tool="download_tiktok_video",
+            code=500,
+            message=f"运行失败: {e}",
+            request_body=args,
+            result_body=None,
         )

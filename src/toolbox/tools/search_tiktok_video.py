@@ -2,47 +2,58 @@
 
 import json
 import logging
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import insert
 
-from toolbox.tools.common import (
-    ToolboxRequestBody,
-    ToolboxResponseBody,
-    toolbox_init,
-    toolbox_update,
-)
 from toolbox.models.database.search_tiktok_video import SearchTikTokVideoTable
+from toolbox.tools.common import (
+    ToolboxFCRequest,
+    update_task,
+)
+from toolbox.utils.utils import utils
 
 logger = logging.getLogger(__name__)
 
 
-class SearchTikTokVideoRequestBody(ToolboxRequestBody):
-    """TikTok 视频爬虫请求体
+class SearchTikTokVideoRequest(BaseModel):
+    """TikTok 视频爬虫请求体"""
 
-    Attributes:
-        keyword (str): 关键词.
-        count (int): 数量.
-        sort_type (int, optional): 排序. Defaults to 1.
-          - 0: 相关度
-          - 1: 最多点赞
-        publish_time (int, optional): 发布时间. Defaults to 0.
-          - 0: 不限制
-          - 1: 最近一天
-          - 7: 最近一周
-          - 30: 最近一个月
-          - 90: 最近三个月
-          - 180: 最近半年
-        search_limit (int, optional): 最多请求次数, 防止死循环. Defaults to 20.
-        each_count (int, optional): 每次请求搜索次数. Defaults to 20.
-    """
+    keyword: str = Field(description="关键词")
+    count: int = Field(description="搜索数量")
+    sort_type: Literal[0, 1] = Field(
+        default=1,
+        description="""
+排序.
+- 0: 相关度
+- 1: 最多点赞
+""",
+    )
+    publish_time: Literal[0, 1, 7, 30, 90, 180] = Field(
+        default=0,
+        description="""
+发布时间.
+- 0: 不限制
+- 1: 最近一天
+- 7: 最近一周
+- 30: 最近一个月
+- 90: 最近三个月
+- 180: 最近半年
+""",
+    )
+    search_limit: int = Field(default=20, description="最多请求次数, 防止死循环")
+    each_count: int = Field(default=20, description="每次请求搜索次数")
 
-    keyword: str
-    count: int
-    sort_type: int = 1
-    publish_time: int = 0
-    search_limit: int = 20
-    each_count: int = 20
+
+class SearchTikTokVideoFCRequest(ToolboxFCRequest, SearchTikTokVideoRequest):
+    pass
+
+
+class SearchTikTokVideoResult(BaseModel):
+    """TikTok 视频爬虫结果体"""
+
+    aweme_infos: list[SearchTikTokVideoTable] = Field(description="作品列表")
 
 
 class TikTokAweme(BaseModel):
@@ -166,26 +177,21 @@ def _tiktok_parse_aweme(data: dict) -> TikTokAweme:
     )
 
 
-def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> ToolboxResponseBody:
+def search_tiktok_video(args: SearchTikTokVideoFCRequest) -> None:
     """TikTok 视频爬虫
 
     Args:
-        args (SearchTikTokVideoRequestBody): 请求体.
-
-    Returns:
-        ToolboxResponse: 工具箱响应体
+        args (SearchTikTokVideoFCRequest): 请求体.
     """
-    init_result = toolbox_init(args)
-    if isinstance(init_result, ToolboxResponseBody):
-        return init_result
-    task_id, utils = init_result
+    task_id = args.task_id
 
-    toolbox_update(
+    update_task(
+        task_id=task_id,
         tool="search_tiktok_video",
         code=202,
         message="任务正在处理",
         request_body=args,
-        utils=utils,
+        result_body=None,
     )
 
     try:
@@ -256,6 +262,7 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> ToolboxResponseBo
 
         logger.info("搜索完成, 共找到 %d 个视频", len(video_search_result))
 
+        results = []
         for result in video_search_result:
             # 上传原始 JSON 到 OSS
             original_json_data_oss_path = (
@@ -351,6 +358,27 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> ToolboxResponseBo
                     )
                     music_oss_path = None
 
+            results.append(
+                SearchTikTokVideoTable(
+                    task_id=task_id,
+                    aweme_id=result.aweme_id,
+                    original_json_data_oss_path=original_json_data_oss_path,
+                    description=result.description,
+                    bookmark_count=result.bookmark_count,
+                    like_count=result.like_count,
+                    comment_count=result.comment_count,
+                    play_count=result.play_count,
+                    share_count=result.share_count,
+                    download_count=result.download_count,
+                    share_url=result.share_url,
+                    cover_oss_path=cover_oss_path,
+                    video_oss_path=video_oss_path,
+                    music_title=result.music_title,
+                    music_author=result.music_author,
+                    music_oss_path=music_oss_path,
+                )
+            )
+
             # 插入到数据库
             insert_stmt = insert(SearchTikTokVideoTable).values(
                 task_id=task_id,
@@ -375,7 +403,7 @@ def search_tiktok_video(args: SearchTikTokVideoRequestBody) -> ToolboxResponseBo
                 session.commit()
 
         logger.info("任务 %s 运行成功", task_id)
-        return toolbox_update("search_tiktok_video", 200, "运行成功", args, utils)
+        update_task(task_id, "search_tiktok_video", 200, "运行成功", args, results)
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        return toolbox_update("search_tiktok_video", 500, f"运行失败: {e}", args, utils)
+        update_task(task_id, "search_tiktok_video", 500, f"运行失败: {e}", args, None)
