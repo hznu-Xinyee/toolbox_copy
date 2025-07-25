@@ -290,7 +290,7 @@ def extract_video_script(args: ExtractVideoScriptFCRequest):
 
         insert_stmt = insert(ExtractVideoScriptTable).values(
             task_id=task_id,
-            data=response,
+            data=json.loads(response),
         )
         with utils.db_utils.get_session() as session:
             session.execute(insert_stmt)
