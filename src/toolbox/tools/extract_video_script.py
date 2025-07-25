@@ -305,7 +305,7 @@ def extract_video_script(args: ExtractVideoScriptFCRequest):
             message="视频脚本提取成功",
             request_body=args,
             result_body=ExtractVideoScriptResult(
-                structure=VideoStructure.model_validate(response)
+                structure=VideoStructure.model_validate_json(response)
             ),
         )
     except Exception as e:
