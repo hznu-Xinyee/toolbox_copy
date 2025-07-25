@@ -403,7 +403,14 @@ def search_tiktok_video(args: SearchTikTokVideoFCRequest) -> None:
                 session.commit()
 
         logger.info("任务 %s 运行成功", task_id)
-        update_task(task_id, "search_tiktok_video", 200, "运行成功", args, results)
+        update_task(
+            task_id,
+            "search_tiktok_video",
+            200,
+            "运行成功",
+            args,
+            SearchTikTokVideoResult(aweme_infos=results),
+        )
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
         update_task(task_id, "search_tiktok_video", 500, f"运行失败: {e}", args, None)
