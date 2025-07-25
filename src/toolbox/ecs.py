@@ -2,6 +2,7 @@
 
 import os
 import uuid
+import logging
 
 import requests
 from fastapi import FastAPI
@@ -36,6 +37,8 @@ SearchRednoteNoteECSSubmitRequest = SearchRednoteNoteRequest
 SearchTikTokVideoECSSubmitRequest = SearchTikTokVideoRequest
 DownloadTikTokVideoECSSubmitRequest = DownloadTikTokVideoRequest
 
+logger = logging.getLogger(__name__)
+
 
 class ECSSubmitResponse(BaseModel):
     """Toolbox 提交响应体"""
@@ -53,49 +56,51 @@ class ECSQueryResponse(BaseModel):
 
 def ecs_submit(fn_name: str, item: BaseModel):
     task_id = str(uuid.uuid4())
-    body = item.dict()
+    body = item.model_dump(exclude_none=True)
     body["task_id"] = task_id
     headers = {
         "X-Fc-Invocation-Type": "Async",
         "Authorization": f"Bearer {os.getenv('TOKEN')}",
     }
-    requests.post(
+    logger.info(f"提交任务 {task_id} 至 {fn_name}, 请求体: {body}")
+    response = requests.post(
         f"{os.getenv('FC_URL')}/{fn_name}/",
         headers=headers,
-        json=body.dict(),
+        json=body,
     )
+    logger.info(f"任务 {task_id} 提交成功, 响应: {response}")
     return ECSSubmitResponse(task_id=task_id)
 
 
-@ecs.post("/submit/core_wrapper/", response_model=ECSSubmitResponse)
+@ecs.post("/submit/core_wrapper", response_model=ECSSubmitResponse)
 async def submit_core_wrapper(
     item: CoreWrapperECSSubmitRequest,
 ) -> ECSSubmitResponse:
     return ecs_submit("core_wrapper", item)
 
 
-@ecs.post("/submit/download_tiktok_video/", response_model=ECSSubmitResponse)
+@ecs.post("/submit/download_tiktok_video", response_model=ECSSubmitResponse)
 async def submit_download_tiktok_video(
     item: DownloadTikTokVideoECSSubmitRequest,
 ) -> ECSSubmitResponse:
     return ecs_submit("download_tiktok_video", item)
 
 
-@ecs.post("/submit/extract_video_script/", response_model=ECSSubmitResponse)
+@ecs.post("/submit/extract_video_script", response_model=ECSSubmitResponse)
 async def submit_extract_video_script(
     item: ExtractVideoScriptECSSubmitRequest,
 ) -> ECSSubmitResponse:
     return ecs_submit("extract_video_script", item)
 
 
-@ecs.post("/submit/search_rednote_note/", response_model=ECSSubmitResponse)
+@ecs.post("/submit/search_rednote_note", response_model=ECSSubmitResponse)
 async def submit_search_rednote_note(
     item: SearchRednoteNoteECSSubmitRequest,
 ) -> ECSSubmitResponse:
     return ecs_submit("search_rednote_note", item)
 
 
-@ecs.post("/submit/search_tiktok_video/", response_model=ECSSubmitResponse)
+@ecs.post("/submit/search_tiktok_video", response_model=ECSSubmitResponse)
 async def submit_search_tiktok_video(
     item: SearchTikTokVideoECSSubmitRequest,
 ) -> ECSSubmitResponse:
