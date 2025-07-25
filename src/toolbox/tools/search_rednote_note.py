@@ -391,7 +391,7 @@ def search_rednote_note(args: SearchRednoteNoteFCRequest):
             code=200,
             message="运行成功",
             request_body=args,
-            result_body=results,
+            result_body=SearchRednoteNoteResult(notes=results),
         )
     except Exception as e:
         logger.exception(f"任务 {task_id} 运行失败: {e}")
