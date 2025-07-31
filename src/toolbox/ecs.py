@@ -7,7 +7,7 @@ import logging
 import requests
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
-from sqlmodel import select
+from sqlmodel import select, insert
 
 from toolbox.models.database.task import TaskTable
 from toolbox.tools.core_wrapper import CoreWrapperRequest, CoreWrapperResult
@@ -62,6 +62,18 @@ def ecs_submit(fn_name: str, item: BaseModel):
         "X-Fc-Invocation-Type": "Async",
         "Authorization": f"Bearer {os.getenv('TOKEN')}",
     }
+
+    with utils.db_utils.get_session() as session:
+        insert_stmt = insert(TaskTable).values(
+            task_id=uuid.UUID(task_id),
+            tool=fn_name,
+            code=202,
+            message="任务正在处理",
+            request_body=body,
+        )
+        session.exec(insert_stmt)
+        session.commit()
+
     logger.info(f"提交任务 {task_id} 至 {fn_name}, 请求体: {body}")
     response = requests.post(
         f"{os.getenv('FC_URL')}/{fn_name}/",
