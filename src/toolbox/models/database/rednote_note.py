@@ -1,6 +1,5 @@
 """search_rednote_note 表"""
 
-import uuid
 from datetime import datetime
 
 from sqlalchemy.sql import func
@@ -9,7 +8,6 @@ from sqlmodel import (
     JSON,
     TEXT,
     TIMESTAMP,
-    UUID,
     VARCHAR,
     Column,
     Field,
@@ -18,10 +16,10 @@ from sqlmodel import (
 )
 
 
-class SearchRednoteNoteTable(SQLModel, table=True):
-    """search_rednote_note 表"""
+class RednoteNoteTable(SQLModel, table=True):
+    """rednote_note 表"""
 
-    __tablename__ = "search_rednote_note"
+    __tablename__ = "rednote_note"
 
     id: int | None = Field(
         description="ID",
@@ -30,13 +28,6 @@ class SearchRednoteNoteTable(SQLModel, table=True):
             Identity(always=True),
             nullable=False,
             primary_key=True,
-        ),
-    )
-    task_id: uuid.UUID = Field(
-        description="任务 ID",
-        sa_column=Column(
-            UUID,
-            nullable=False,
         ),
     )
     note_id: str | None = Field(

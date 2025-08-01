@@ -9,7 +9,7 @@ import json
 
 from toolbox.models.database import (  # noqa: F401
     TaskTable,
-    SearchRednoteNoteTable,
+    RednoteNoteTable,
     ExtractVideoScriptTable,
 )
 
