@@ -1,6 +1,5 @@
-"""search_tiktok_video 表"""
+"""tiktok_video 表"""
 
-import uuid
 from datetime import datetime
 
 from sqlalchemy.sql import func
@@ -8,7 +7,6 @@ from sqlmodel import (
     INTEGER,
     TEXT,
     TIMESTAMP,
-    UUID,
     VARCHAR,
     Column,
     Field,
@@ -17,10 +15,10 @@ from sqlmodel import (
 )
 
 
-class SearchTikTokVideoTable(SQLModel, table=True):
-    """search_tiktok_video 表"""
+class TikTokVideoTable(SQLModel, table=True):
+    """tiktok_video 表"""
 
-    __tablename__ = "search_tiktok_video"
+    __tablename__ = "tiktok_video"
 
     id: int | None = Field(
         description="ID",
@@ -29,13 +27,6 @@ class SearchTikTokVideoTable(SQLModel, table=True):
             Identity(always=True),
             nullable=False,
             primary_key=True,
-        ),
-    )
-    task_id: uuid.UUID = Field(
-        description="任务 ID",
-        sa_column=Column(
-            UUID,
-            nullable=False,
         ),
     )
     aweme_id: str | None = Field(

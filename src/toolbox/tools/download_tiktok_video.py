@@ -4,9 +4,9 @@ import json
 import logging
 
 from pydantic import BaseModel, Field
-from sqlalchemy import insert
+from sqlalchemy import insert, select
 
-from toolbox.models.database.download_tiktok_video import DownloadTikTokVideoTable
+from toolbox.models.database.tiktok_video import TikTokVideoTable
 from toolbox.tools.common import (
     ToolboxFCRequest,
     update_task,
@@ -31,132 +31,11 @@ class DownloadTikTokVideoFCRequest(ToolboxFCRequest, DownloadTikTokVideoRequest)
     pass
 
 
-class TikTokAweme(BaseModel):
-    """TikTok 作品信息.
-
-    Attributes:
-        original_json_data (dict): 原始 JSON 数据
-        aweme_id (str | None): 作品 ID.
-        description (str | None): 作品描述.
-        bookmark_count (int | None): 收藏数.
-        like_count (int | None): 点赞数.
-        comment_count (int | None): 评论数.
-        play_count (int | None): 播放数.
-        share_count (int | None): 分享数.
-        download_count (int | None): 下载数.
-        share_url (str | None): 分享链接.
-        cover_urls (list[str] | None): 封面链接.
-        video_urls (dict[int, list[str]] | None): 视频下载链接.
-            key 为视频宽度, value 为链接列表.
-        music_title (str | None): 音乐标题.
-        music_author (str | None): 音乐作者.
-        music_urls (list[str] | None): 音乐下载链接.
-    """
-
-    original_json_data: dict
-
-    aweme_id: str | None = None
-
-    description: str | None = None
-    bookmark_count: int | None = None
-    like_count: int | None = None
-    comment_count: int | None = None
-    play_count: int | None = None
-    share_count: int | None = None
-    download_count: int | None = None
-
-    share_url: str | None = None
-    cover_urls: list[str] | None = None
-
-    video_urls: dict[int, list[str]] | None = None
-
-    music_title: str | None = None
-    music_author: str | None = None
-    music_urls: list[str] | None = None
-
-
 class DownloadTikTokVideoResult(BaseModel):
     """TikTok 视频下载结果"""
 
-    aweme_info: DownloadTikTokVideoTable = Field(
+    aweme_info: TikTokVideoTable = Field(
         description="TikTok 作品信息",
-    )
-
-
-def _tiktok_parse_aweme(data: dict) -> TikTokAweme:
-    """解析 TikTok 作品数据
-
-    Args:
-        data (dict): TikTok 作品数据.
-
-    Returns:
-        TikTokAweme: TikTok 作品对象.
-
-    Raises:
-        RuntimeError: 如果 aweme_id 为 None.
-    """
-    logger.debug("开始解析作品数据 %s", json.dumps(data, ensure_ascii=False))
-
-    aweme_id = data.get("aweme_id")
-    if aweme_id is None:
-        raise RuntimeError("无效的作品数据, aweme_id 为 None")
-
-    description = data.get("desc")
-
-    bookmark_count = data.get("statistics", {}).get("collect_count")
-
-    like_count = data.get("statistics", {}).get("digg_count")
-
-    comment_count = data.get("statistics", {}).get("comment_count")
-
-    play_count = data.get("statistics", {}).get("play_count")
-
-    share_count = data.get("statistics", {}).get("share_count")
-
-    download_count = data.get("statistics", {}).get("download_count")
-
-    share_url = data.get("share_url")
-
-    cover_urls = data.get("video", {}).get("cover", {}).get("url_list")
-
-    video_urls = {}
-    bit_rates = data.get("video", {}).get("bit_rate", [])
-    for bit_rate in bit_rates:
-        play_addr = bit_rate.get("play_addr", {})
-        width = play_addr.get("width")
-        if width is None:
-            continue
-        url_list = play_addr.get("url_list", [])
-        if width not in video_urls:
-            video_urls[width] = []
-        video_urls[width].extend(url_list)
-    if not video_urls:
-        video_urls = None
-
-    music_title = data.get("music", {}).get("title")
-
-    music_author = data.get("music", {}).get("author")
-
-    music_urls = data.get("music", {}).get("play_url", {}).get("url_list")
-    if not music_urls:
-        music_urls = None
-
-    return TikTokAweme(
-        original_json_data=data,
-        aweme_id=aweme_id,
-        description=description,
-        bookmark_count=bookmark_count,
-        like_count=like_count,
-        comment_count=comment_count,
-        play_count=play_count,
-        share_count=share_count,
-        download_count=download_count,
-        share_url=share_url,
-        cover_urls=cover_urls,
-        video_urls=video_urls,
-        music_title=music_title,
-        music_author=music_author,
-        music_urls=music_urls,
     )
 
 
@@ -192,29 +71,33 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
         if aweme_id is None:
             aweme_id = args.share_url.split("/")[-1].split("?")[0]
 
-        logger.info("开始下载 TikTok 作品 %s", aweme_id)
-
-        url = "https://api.tikhub.io/api/v1/tiktok/app/v3/fetch_one_video_v2"
-        params = {
-            "aweme_id": aweme_id,
-        }
-
-        response = utils.tikhub_utils.session.get(url, params=params)
-        if response.status_code != 200:
-            logger.error("请求 TikHub API 失败, 状态码: %d", response.status_code)
+        logger.info("检查数据库是否已有数据")
+        with utils.db_utils.get_session() as session:
+            select_stmt = select(TikTokVideoTable).where(
+                TikTokVideoTable.aweme_id == aweme_id
+            )
+            result = session.exec(select_stmt).first()
+        if result:
+            logger.info("数据库中已存在 %s 的数据, 跳过", aweme_id)
             update_task(
                 task_id=task_id,
                 tool="download_tiktok_video",
-                status="failed",
-                message=f"请求 TikHub API 失败, 状态码: {response.status_code}",
+                status="success",
+                message="运行成功",
                 request_body=args,
-                result_body=None,
+                result_body=DownloadTikTokVideoResult(
+                    aweme_info=TikTokVideoTable(
+                        **result.model_dump(exclude=["id", "created_at", "updated_at"])
+                    )
+                ),
             )
-        response = response.json()
-        result = _tiktok_parse_aweme(response.get("data", {})[0])
+            return
+
+        logger.info("数据库中未找到相关记录, 开始下载 TikTok 作品 %s", aweme_id)
+        result = utils.tikhub_utils.tiktok_fetch_one_video(aweme_id)
 
         original_json_data_oss_path = (
-            f"toolbox/download_tiktok_video/{task_id}/json/{result.aweme_id}.json"
+            f"toolbox/tiktok_video/json/{result.aweme_id}.json"
         )
         original_json_data_local_path = f"{result.aweme_id}.json"
         with open(original_json_data_local_path, "w", encoding="utf-8") as f:
@@ -239,9 +122,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
                 )
                 if video_local_path is None:
                     continue
-                video_oss_path = (
-                    f"toolbox/download_tiktok_video/{task_id}/video/{video_local_path}"
-                )
+                video_oss_path = f"toolbox/tiktok_video/video/{video_local_path}"
                 utils.aliyun_oss_utils.upload(
                     local_path=video_local_path,
                     key=video_oss_path,
@@ -264,9 +145,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
                 )
                 if cover_local_path is None:
                     continue
-                cover_oss_path = (
-                    f"toolbox/download_tiktok_video/{task_id}/cover/{cover_local_path}"
-                )
+                cover_oss_path = f"toolbox/tiktok_video/cover/{cover_local_path}"
                 utils.aliyun_oss_utils.upload(
                     local_path=cover_local_path,
                     key=cover_oss_path,
@@ -289,9 +168,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
                 )
                 if music_local_path is None:
                     continue
-                music_oss_path = (
-                    f"toolbox/download_tiktok_video/{task_id}/music/{music_local_path}"
-                )
+                music_oss_path = f"toolbox/tiktok_video/music/{music_local_path}"
                 utils.aliyun_oss_utils.upload(
                     local_path=music_local_path,
                     key=music_oss_path,
@@ -304,8 +181,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
                 music_oss_path = None
 
         # 插入到数据库
-        result_body = DownloadTikTokVideoTable(
-            task_id=task_id,
+        result_body = TikTokVideoTable(
             aweme_id=result.aweme_id,
             original_json_data_oss_path=original_json_data_oss_path,
             description=result.description,
@@ -323,8 +199,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
             music_oss_path=music_oss_path,
         )
 
-        insert_stmt = insert(DownloadTikTokVideoTable).values(
-            task_id=task_id,
+        insert_stmt = insert(TikTokVideoTable).values(
             aweme_id=result.aweme_id,
             original_json_data_oss_path=original_json_data_oss_path,
             description=result.description,
@@ -355,7 +230,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
             result_body=DownloadTikTokVideoResult(aweme_info=result_body),
         )
     except Exception as e:
-        logger.error("任务 %s 运行失败: %s", task_id, e)
+        logger.exception("任务 %s 运行失败: %s", task_id, e)
         update_task(
             task_id=task_id,
             tool="download_tiktok_video",
