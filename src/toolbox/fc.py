@@ -19,7 +19,10 @@ from toolbox.tools.download_tiktok_video import (
     DownloadTikTokVideoFCRequest,
     download_tiktok_video,
 )
-
+from toolbox.tools.divide_material import (
+    DivideMaterialFCRequest,
+    divide_material,
+)
 
 fc = FastAPI()
 
@@ -47,3 +50,8 @@ async def extract_video_script_api(request: ExtractVideoScriptFCRequest):
 @fc.post("/search_rednote_note/")
 async def search_rednote_note_api(request: SearchRednoteNoteFCRequest):
     return search_rednote_note(request)
+
+
+@fc.post("/divide_material/")
+async def divide_material_api(request: DivideMaterialFCRequest):
+    return divide_material(request)

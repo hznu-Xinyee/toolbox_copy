@@ -27,6 +27,10 @@ from toolbox.tools.search_tiktok_video import (
     SearchTikTokVideoRequest,
     SearchTikTokVideoResult,
 )
+from toolbox.tools.divide_material import (
+    DivideMaterialRequest,
+    DivideMaterialResult,
+)
 from toolbox.utils.utils import utils
 
 ecs = FastAPI()
@@ -36,6 +40,7 @@ ExtractVideoScriptECSSubmitRequest = ExtractVideoScriptRequest
 SearchRednoteNoteECSSubmitRequest = SearchRednoteNoteRequest
 SearchTikTokVideoECSSubmitRequest = SearchTikTokVideoRequest
 DownloadTikTokVideoECSSubmitRequest = DownloadTikTokVideoRequest
+DivideMaterialECSSubmitRequest = DivideMaterialRequest
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +124,13 @@ async def submit_search_tiktok_video(
     return ecs_submit("search_tiktok_video", item)
 
 
+@ecs.post("/submit/divide_material", response_model=ECSSubmitResponse)
+async def submit_divide_material(
+    item: DivideMaterialECSSubmitRequest,
+) -> ECSSubmitResponse:
+    return ecs_submit("divide_material", item)
+
+
 class CoreWrapperECSQueryResponse(ECSQueryResponse):
     result: CoreWrapperResult | None
 
@@ -137,6 +149,10 @@ class SearchRednoteNoteECSQueryResponse(ECSQueryResponse):
 
 class SearchTikTokVideoECSQueryResponse(ECSQueryResponse):
     result: SearchTikTokVideoResult | None
+
+
+class DivideMaterialECSQueryResponse(ECSQueryResponse):
+    result: DivideMaterialResult | None
 
 
 def ecs_query(fn_name: str, task_id: str, result_class):
@@ -222,4 +238,18 @@ async def query_search_tiktok_video(
         fn_name="search_tiktok_video",
         task_id=task_id,
         result_class=SearchTikTokVideoECSQueryResponse,
+    )
+
+
+@ecs.get(
+    "/query/divide_material/{task_id}",
+    response_model=DivideMaterialECSQueryResponse,
+)
+async def query_divide_material(
+    task_id: str,
+) -> DivideMaterialECSQueryResponse:
+    return ecs_query(
+        fn_name="divide_material",
+        task_id=task_id,
+        result_class=DivideMaterialECSQueryResponse,
     )
