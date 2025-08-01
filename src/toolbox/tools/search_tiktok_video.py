@@ -188,7 +188,7 @@ def search_tiktok_video(args: SearchTikTokVideoFCRequest) -> None:
     update_task(
         task_id=task_id,
         tool="search_tiktok_video",
-        code=202,
+        status="processing",
         message="任务正在处理",
         request_body=args,
         result_body=None,
@@ -404,13 +404,20 @@ def search_tiktok_video(args: SearchTikTokVideoFCRequest) -> None:
 
         logger.info("任务 %s 运行成功", task_id)
         update_task(
-            task_id,
-            "search_tiktok_video",
-            200,
-            "运行成功",
-            args,
-            SearchTikTokVideoResult(aweme_infos=results),
+            task_id=task_id,
+            tool="search_tiktok_video",
+            status="success",
+            message="运行成功",
+            request_body=args,
+            result_body=SearchTikTokVideoResult(aweme_infos=results),
         )
     except Exception as e:
         logger.error("任务 %s 运行失败: %s", task_id, e)
-        update_task(task_id, "search_tiktok_video", 500, f"运行失败: {e}", args, None)
+        update_task(
+            task_id=task_id,
+            tool="search_tiktok_video",
+            status="failed",
+            message=f"运行失败: {e}",
+            request_body=args,
+            result_body=None,
+        )

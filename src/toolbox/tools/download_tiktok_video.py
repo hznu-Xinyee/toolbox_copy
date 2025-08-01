@@ -171,7 +171,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
     update_task(
         task_id=task_id,
         tool="download_tiktok_video",
-        code=202,
+        status="processing",
         message="任务正在处理",
         request_body=args,
         result_body=None,
@@ -182,7 +182,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
             update_task(
                 task_id=task_id,
                 tool="download_tiktok_video",
-                code=400,
+                status="failed",
                 message="aweme_id 和 share_url 不能同时为空",
                 request_body=args,
                 result_body=None,
@@ -205,7 +205,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
             update_task(
                 task_id=task_id,
                 tool="download_tiktok_video",
-                code=500,
+                status="failed",
                 message=f"请求 TikHub API 失败, 状态码: {response.status_code}",
                 request_body=args,
                 result_body=None,
@@ -349,7 +349,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
         update_task(
             task_id=task_id,
             tool="download_tiktok_video",
-            code=200,
+            status="success",
             message="运行成功",
             request_body=args,
             result_body=DownloadTikTokVideoResult(aweme_info=result_body),
@@ -359,7 +359,7 @@ def download_tiktok_video(args: DownloadTikTokVideoFCRequest) -> None:
         update_task(
             task_id=task_id,
             tool="download_tiktok_video",
-            code=500,
+            status="failed",
             message=f"运行失败: {e}",
             request_body=args,
             result_body=None,

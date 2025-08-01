@@ -208,7 +208,7 @@ def extract_video_script(args: ExtractVideoScriptFCRequest):
     update_task(
         task_id=task_id,
         tool="extract_video_script",
-        code=202,
+        status="processing",
         message="任务正在处理",
         request_body=args,
     )
@@ -301,7 +301,7 @@ def extract_video_script(args: ExtractVideoScriptFCRequest):
         update_task(
             task_id=task_id,
             tool="extract_video_script",
-            code=200,
+            status="success",
             message="视频脚本提取成功",
             request_body=args,
             result_body=ExtractVideoScriptResult(
@@ -313,7 +313,7 @@ def extract_video_script(args: ExtractVideoScriptFCRequest):
         update_task(
             task_id=task_id,
             tool="extract_video_script",
-            code=500,
+            status="failed",
             message=f"运行失败: {e}",
             request_body=args,
             result_body=None,

@@ -1,6 +1,7 @@
 """常用操作"""
 
 import logging
+from typing import Literal
 import uuid
 
 from pydantic import BaseModel, Field
@@ -21,7 +22,7 @@ class ToolboxFCRequest(BaseModel):
 def update_task(
     task_id: str,
     tool: str,
-    code: int,
+    status: Literal["pending", "processing", "success", "failed"],
     message: str,
     request_body: BaseModel,
     result_body: BaseModel | None = None,
@@ -31,7 +32,7 @@ def update_task(
     Args:
         task_id (str): 任务 ID
         tool (str): 任务所调用的工具
-        code (int): 状态码
+        status (Literal): 任务状态
         message (str): 信息
         request_body (BaseModel): 请求体
         result_body (BaseModel | None): 结果体
@@ -45,7 +46,7 @@ def update_task(
             update(TaskTable)
             .where(TaskTable.task_id == uuid.UUID(task_id))
             .values(
-                code=code,
+                status=status,
                 message=message,
                 request_body=request_body.model_dump(exclude_none=True),
                 result_body=result_body.model_dump(exclude_none=True)
@@ -61,7 +62,7 @@ def update_task(
         insert_stmt = insert(TaskTable).values(
             task_id=uuid.UUID(task_id),
             tool=tool,
-            code=202,
+            status=status,
             message="任务正在处理",
             request_body=request_body.model_dump(exclude_none=True),
             result_body=result_body.model_dump(exclude_none=True)

@@ -195,7 +195,7 @@ def search_rednote_note(args: SearchRednoteNoteFCRequest):
     update_task(
         task_id=task_id,
         tool="search_rednote_note",
-        code=202,
+        status="processing",
         message="任务正在处理",
         request_body=args,
         result_body=None,
@@ -388,7 +388,7 @@ def search_rednote_note(args: SearchRednoteNoteFCRequest):
         update_task(
             task_id=task_id,
             tool="search_rednote_note",
-            code=200,
+            status="success",
             message="运行成功",
             request_body=args,
             result_body=SearchRednoteNoteResult(notes=results),
@@ -398,7 +398,7 @@ def search_rednote_note(args: SearchRednoteNoteFCRequest):
         update_task(
             task_id=task_id,
             tool="search_rednote_note",
-            code=500,
+            status="failed",
             message=f"运行失败: {e}",
             request_body=args,
             result_body=None,

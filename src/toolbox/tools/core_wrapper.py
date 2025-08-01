@@ -45,7 +45,7 @@ def core_wrapper(args: CoreWrapperFCRequest) -> None:
     update_task(
         task_id=task_id,
         tool="core_wrapper",
-        code=202,
+        status="processing",
         message="任务正在处理",
         request_body=api_removed_args,
         result_body=None,
@@ -64,7 +64,7 @@ def core_wrapper(args: CoreWrapperFCRequest) -> None:
         update_task(
             task_id=task_id,
             tool="core_wrapper",
-            code=200,
+            status="success",
             message="Core FC 请求成功",
             request_body=api_removed_args,
             result_body=CoreWrapperResult(success=True),
@@ -74,7 +74,7 @@ def core_wrapper(args: CoreWrapperFCRequest) -> None:
         update_task(
             task_id=task_id,
             tool="core_wrapper",
-            code=500,
+            status="failed",
             message=f"Core FC 请求失败: {e}",
             request_body=api_removed_args,
             result_body=CoreWrapperResult(success=False),

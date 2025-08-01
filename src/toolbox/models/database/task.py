@@ -46,10 +46,10 @@ class TaskTable(SQLModel, table=True):
             nullable=True,
         ),
     )
-    code: int | None = Field(
-        description="状态码",
+    status: str | None = Field(
+        description="任务状态",
         sa_column=Column(
-            INTEGER,
+            VARCHAR,
             nullable=True,
         ),
     )

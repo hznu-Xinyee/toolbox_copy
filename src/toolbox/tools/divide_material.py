@@ -314,7 +314,7 @@ def divide_material(args: DivideMaterialFCRequest):
     update_task(
         task_id=task_id,
         tool="divide_material",
-        code=202,
+        status="processing",
         message="任务正在处理",
         request_body=args,
     )
@@ -385,7 +385,7 @@ def divide_material(args: DivideMaterialFCRequest):
         update_task(
             task_id=task_id,
             tool="divide_material",
-            code=200,
+            status="success",
             message="素材分割成功",
             request_body=args,
             result_body=result,
@@ -395,7 +395,7 @@ def divide_material(args: DivideMaterialFCRequest):
         update_task(
             task_id=task_id,
             tool="divide_material",
-            code=500,
+            status="failed",
             message=f"运行失败: {e}",
             request_body=args,
             result_body=None,

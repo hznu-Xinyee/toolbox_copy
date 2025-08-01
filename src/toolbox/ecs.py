@@ -56,7 +56,7 @@ class ECSQueryResponse(BaseModel):
 
     task_id: str = Field(description="任务 ID")
     tool: str = Field(description="工具名称")
-    code: int = Field(description="状态码")
+    status: str = Field(description="任务状态")
 
 
 def ecs_submit(fn_name: str, item: BaseModel):
@@ -72,7 +72,7 @@ def ecs_submit(fn_name: str, item: BaseModel):
         insert_stmt = insert(TaskTable).values(
             task_id=uuid.UUID(task_id),
             tool=fn_name,
-            code=202,
+            status="pending",
             message="任务正在处理",
             request_body=body,
         )
@@ -170,7 +170,7 @@ def ecs_query(fn_name: str, task_id: str, result_class):
             {
                 "task_id": str(result.task_id),
                 "tool": result.tool,
-                "code": result.code,
+                "status": result.status,
                 "result": result.result_body,
             }
         )
