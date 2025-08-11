@@ -23,6 +23,17 @@ from toolbox.tools.divide_material import (
     DivideMaterialFCRequest,
     divide_material,
 )
+from toolbox.tools.generate_lyrics import (
+    GenerateLyricsFCRequest,
+    generate_Lyrics,
+)
+from toolbox.tools.generate_music import GenerateMusicRequest, generate_music
+from toolbox.tools.generate_video import GenerateVideoRequest, generate_video
+from toolbox.tools.generate_video_fast import (
+    GenerateVideoFastRequest,
+    generate_video_fast,
+)
+from toolbox.tools.merge_video_music import MergeVideoMusicRequest, merge_video_music
 
 fc = FastAPI()
 
@@ -55,3 +66,28 @@ async def search_rednote_note_api(request: SearchRednoteNoteFCRequest):
 @fc.post("/divide_material/")
 async def divide_material_api(request: DivideMaterialFCRequest):
     return divide_material(request)
+
+
+@fc.post("/generate_lyrics/")
+async def generate_lyrics_api(request: GenerateLyricsFCRequest):
+    return generate_Lyrics(request)
+
+
+@fc.post("/generate_music/")
+async def generate_music_api(request: GenerateMusicRequest):
+    return generate_music(request)
+
+
+@fc.post("/generate_video/")
+async def generate_video_api(request: GenerateVideoRequest):
+    return generate_video(request)
+
+
+@fc.post("/generate_video_fast/")
+async def generate_video_fast_api(request: GenerateVideoFastRequest):
+    return generate_video_fast(request)
+
+
+@fc.post("/merge_video_music/")
+async def merge_video_music_api(request: MergeVideoMusicRequest):
+    return merge_video_music(request)
